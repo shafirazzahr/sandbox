@@ -1,0 +1,86 @@
+[
+ {
+  "id": "DS-KOM-001",
+  "name": "Korpus Paralel Bahasa Daerah & Indonesia (NusaLeksikon)"
+ },
+ {
+  "id": "DS-KOM-002",
+  "name": "Ringkasan Kunjungan Layanan Kesehatan Primer Teranonimisasi"
+ },
+ {
+  "id": "DS-KOM-003",
+  "name": "Vektor Tutupan Lahan & Risiko Banjir DAS Jawa–Sumatera"
+ },
+ {
+  "id": "DS-KOM-004",
+  "name": "Indeks Aktivitas Transaksi & Ketahanan UMKM Digital"
+ },
+ {
+  "id": "DS-KOM-005",
+  "name": "Statistik Inklusi Keuangan, Kredit Mikro & Stabilitas Fiskal Daerah"
+ },
+ {
+  "id": "DS-KOM-006",
+  "name": "Dataset Sintetis Pengujian Verifikasi Dokumen Layanan Publik"
+ },
+ {
+  "id": "DS-KOM-007",
+  "name": "Telemetri Potensi Energi Terbarukan & Emisi Kualitas Udara Regional"
+ },
+ {
+  "id": "DS-KOM-008",
+  "name": "Surveilans Gizi Anak, Imunisasi & Kapasitas Faskes Rujukan"
+ },
+ {
+  "id": "DS-KOM-009",
+  "name": "Proyeksi Produksi Padi, Jagung & Neraca Pangan Strategis Nasional"
+ },
+ {
+  "id": "DS-KOM-010",
+  "name": "Deret Waktu Harga Pangan Pokok & Distribusi Logistik Antarprovinsi"
+ },
+ {
+  "id": "DS-KOM-011",
+  "name": "Asesmen Kompetensi Literasi, Numerasi & Rasio Sarana Sekolah"
+ },
+ {
+  "id": "DS-KOM-012",
+  "name": "Korpus Modul Ajar Adaptif & Soal Evaluasi Kurikulum Merdeka"
+ },
+ {
+  "id": "DS-KOM-013",
+  "name": "Citra Anomali Maritim & Pemantauan Jalur Alur Laut Terbatas (Sintetis)"
+ },
+ {
+  "id": "DS-KOM-014",
+  "name": "Simulasi Kesiapan Logistik Pertahanan & Ketahanan Infrastruktur Kritis"
+ },
+ {
+  "id": "DS-KOM-015",
+  "name": "Pemetaan Kawasan Permukiman Layak Huni & Backlog Perumahan"
+ },
+ {
+  "id": "DS-KOM-016",
+  "name": "Indikator Akses Air Minum, Sanitasi & Pembiayaan Perumahan Rakyat"
+ },
+ {
+  "id": "DS-KOM-017",
+  "name": "Korpus Peraturan Perundang-undangan & Putusan Hukum Terstruktur"
+ },
+ {
+  "id": "DS-KOM-018",
+  "name": "Indikator Keamanan Siber Nasional & Klasifikasi Insiden Phishing/Malware"
+ },
+ {
+  "id": "DS-KOM-019",
+  "name": "Log Kinerja Layanan Publik SPBE & Klasifikasi Aspirasi Masyarakat"
+ },
+ {
+  "id": "DS-KOM-020",
+  "name": "Katalog Metadata Karya Budaya Nusantara & Indeks Subsektor Ekraf"
+ },
+ {
+  "id": "DS-KOM-021",
+  "name": "Korpus Sentimen & Layanan Pengaduan Publik Nusantara"
+ }
+]

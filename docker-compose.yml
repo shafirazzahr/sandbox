@@ -1,0 +1,76 @@
+# Hanya gateway yang membuka port ke luar. MySQL satu server berisi 7 database + 7 user (database-per-service, lihat database/init.sql).
+# Jalankan: MYSQL_ROOT_PASSWORD=... JWT_SECRET=... INTERNAL_KEY=... docker compose up --build
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?isi MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+  event-broker:
+    build: { context: ., args: { ENTRY: services/event-broker/index.js } }
+    environment: &urls
+      MYSQL_HOST: mysql
+      BROKER_URL: http://event-broker:4000
+      IDENTITY_URL: http://identity:4001
+      REQUEST_URL: http://request:4002
+      GPU_URL: http://gpu:4003
+      CATALOG_URL: http://catalog:4004
+      SURVEY_URL: http://survey:4005
+      NOTIFICATION_URL: http://notification:4006
+      JWT_SECRET: ${JWT_SECRET:?isi JWT_SECRET}
+      INTERNAL_KEY: ${INTERNAL_KEY:?isi INTERNAL_KEY}
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  identity:
+    build: { context: ., args: { ENTRY: services/identity/index.js } }
+    environment: *urls
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  request:
+    build: { context: ., args: { ENTRY: services/request/index.js } }
+    environment: *urls
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  gpu:
+    build: { context: ., args: { ENTRY: services/gpu/index.js } }
+    environment: *urls
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  catalog:
+    build: { context: ., args: { ENTRY: services/catalog/index.js } }
+    environment: *urls
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  survey:
+    build: { context: ., args: { ENTRY: services/survey/index.js } }
+    environment: *urls
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  notification:
+    build: { context: ., args: { ENTRY: services/notification/index.js } }
+    environment: *urls
+    depends_on:
+      mysql: { condition: service_healthy }
+    restart: unless-stopped
+  gateway:
+    build: { context: ., args: { ENTRY: gateway/index.js } }
+    environment: *urls
+    ports: ["8080:8080"]
+    depends_on: [identity, request, gpu, catalog, survey, notification]
+    restart: unless-stopped
+volumes:
+  mysql-data:

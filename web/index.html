@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Eng Sandbox | Penggunaan GPU</title>
+<style>
+#reportDialog.completed-dialog{width:min(480px,calc(100vw - 28px));max-height:85vh;border-radius:16px}
+#reportDialog .completion-dialog-body{padding:24px 26px 28px;text-align:center}
+#reportDialog .completion-dialog-icon{width:56px;height:56px;display:grid;place-items:center;margin:0 auto 14px;border-radius:50%;background:#e8f7ef;color:#17683b;font-size:27px;font-weight:700}
+#reportDialog .completion-dialog-body p{margin:0;color:#586b7d;font-size:13px;line-height:1.6}
+#reportDialog .completion-dialog-footer{justify-content:center}
+#reportDialog .completion-dialog-footer .btn{min-width:140px;text-align:center}
+@media(max-width:650px){#reportDialog .completion-dialog-body{padding:20px 18px 22px}#reportDialog .completion-dialog-footer{align-items:stretch;flex-direction:column}#reportDialog .completion-dialog-footer .btn{width:100%}}
+.history-survey-prompt{margin:0 0 22px;padding:16px;border:1px solid #d5e5f7;border-radius:10px;background:#f0f7ff}
+.history-survey-prompt p{margin:10px 0 0;color:#586b7d;font-size:12px;line-height:1.5}
+@media(max-width:650px){.history-survey-prompt .btn{width:100%;text-align:center}}
+.ethics-assessment-form{display:grid;gap:12px}
+.ethics-assessment-question{margin:0}
+.ethics-assessment-question p{margin:0 0 12px;color:#586b7d;font-size:12px;line-height:1.5}
+.ethics-assessment-options{display:flex;flex-wrap:wrap;gap:12px 20px}
+.ethics-assessment-options label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:400}
+.ethics-assessment-options input{width:auto;height:auto;margin:0;padding:0;flex:none}
+.ethics-assessment-form textarea{min-height:100px}
+.assessment-tabs {display: flex;justify-content: center;align-items: center;gap: 6px;margin: 0 0 18px;border-bottom: 1px solid var(--line);overflow-x: auto;}
+.assessment-tab{flex:none;padding:11px 16px;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.assessment-tab:hover{color:var(--navy)}
+.assessment-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.assessment-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-radius:6px}
+.assessment-tab[hidden]{display:none}
+.assessment-back{margin:0 0 16px}
+.dataset-options{display:grid;gap:14px;margin-bottom:20px}
+.dataset-card{padding:16px 18px;border:1px solid #dce5ef;border-radius:8px;background:#f8fafc}
+.dataset-card h3{margin:0 0 4px;font-size:15px;color:var(--navy)}
+.dataset-card>p{margin:0 0 12px;color:#50657d;font-size:12px;line-height:1.5}
+.dataset-card select{width:100%;min-width:0}
+.dataset-card-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dataset-card-row>div{min-width:0}
+.dataset-card-row>div>p{margin:0;color:#50657d;font-size:12px;line-height:1.5}
+.approved-api{margin-top:14px;display:grid;gap:10px}
+.approved-api[hidden]{display:none}
+.approved-api-meta{font-size:11px;color:#50657d}
+.approved-api-field label{display:block;margin-bottom:5px;color:#34465b;font-size:11px;font-weight:700}
+.approved-api-input{display:flex;gap:8px}
+.approved-api-input code{flex:1;min-width:0;padding:9px 11px;border:1px solid #cbd7e4;border-radius:8px;background:#fff;color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;overflow-x:auto;white-space:nowrap}
+.approved-api-input .notebook-tool{flex:none;cursor:pointer;font-weight:700}
+.approved-empty{margin:12px 0 0;padding:12px 14px;border-radius:7px;background:#fff7e6;border:1px solid #f0dfb6;color:#7a5200;font-size:12px}
+.gpu-data-checklist{display:grid;gap:10px;margin:14px 0}
+.gpu-data-option{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border:1px solid #dce5ef;border-radius:9px;background:#f8fafc;cursor:pointer}
+.gpu-data-option input{width:auto;height:auto;margin:3px 0 0;padding:0;flex:none}
+.gpu-data-option strong{display:block;font-size:13px;color:var(--navy)}
+.gpu-data-option span{display:block;font-size:11px;color:#50657d;margin-top:2px}
+.gpu-package-summary{padding:11px 13px;border:1px solid #dce5ef;border-radius:8px;background:#f8fafc;font-size:12px;color:#34465b}
+.identity-record{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;padding:16px;border:1px solid #dce5ef;border-radius:10px;background:#f8fafc}
+.identity-record-item{min-width:0}
+.identity-record-item dt{margin-bottom:4px;color:#687789;font-size:11px;font-weight:700}
+.identity-record-item dd{margin:0;color:#263445;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.identity-record-empty{grid-column:1/-1;margin:0;color:#687789;font-size:12px}
+@media(max-width:650px){.identity-record{grid-template-columns:1fr}}
+.gpu-choice-group{min-width:0;margin:0;padding:0;border:0}
+.gpu-choice-group legend{margin-bottom:9px;color:#33465c;font-size:13px;font-weight:700}
+.gpu-choice-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gpu-provider-option,.gpu-package-option{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #dce5ef;border-radius:9px;background:#fff;cursor:pointer}
+.gpu-provider-option:has(input:checked),.gpu-package-option:has(input:checked){border-color:#5a8bd5;background:#f0f6ff;box-shadow:0 0 0 1px #5a8bd533}
+.gpu-provider-option input,.gpu-package-option input{width:auto;height:auto;margin:3px 0 0;padding:0;flex:none}
+.gpu-provider-option strong,.gpu-package-option strong{display:block;color:var(--navy);font-size:13px}
+.gpu-package-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gpu-package-option span{min-width:0;color:#50657d;font-size:11px;line-height:1.5}
+.gpu-package-option small{display:block;margin-top:5px;color:#687789;font-size:10px}
+@media(max-width:650px){.gpu-choice-options,.gpu-package-options{grid-template-columns:1fr}}
+.review-dataset-box{margin-top:10px;padding:10px 12px;border:1px solid #dce5ef;border-radius:8px;background:#f8fafc;font-size:12px;color:#33465c}
+.review-dataset-box strong{display:block;font-size:11px;color:#50657d;margin-bottom:3px}
+.review-dataset-list{margin:0;padding-left:16px;display:grid;gap:2px}
+.review-dataset-item{font-size:12px;color:var(--navy);font-weight:700}
+.review-dataset-meta{font-size:11px;color:#50657d;font-weight:400}
+@media(max-width:650px){.dataset-card-row{flex-direction:column;align-items:stretch}.dataset-card-row .btn{width:100%}.approved-api-input{flex-direction:column}}
+</style>
+<style>
+:root{--navy:#183451;--blue:#2563eb;--cyan:#14a6b8;--bg:#f5f7fb;--line:#e4e9f1;--text:#263445;--muted:#718096;--sidebar:#172b46}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--text);line-height:1.5}
+.app-shell{min-height:100vh;display:flex}.sidebar{width:258px;background:var(--sidebar);color:#fff;padding:24px 16px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:11px;padding:4px 8px 24px;border-bottom:1px solid #ffffff20}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#2e6be6;font-weight:800;font-size:13px}.brand-name{font-weight:700;font-size:15px}.brand-caption{font-size:11px;color:#aab8ca;margin-top:2px}.profile{display:flex;align-items:center;gap:11px;margin:22px 4px 28px;padding:12px;border:1px solid #ffffff1c;border-radius:12px;background:#ffffff0b}.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#d9e8ff;color:#244a83;font-size:13px;font-weight:700;flex-shrink:0}.profile-name{font-size:13px;font-weight:700}.profile-role{font-size:11px;color:#aab8ca;margin-top:2px}.nav-label{font-size:10px;font-weight:700;color:#91a1b5;letter-spacing:1.1px;padding:0 10px 9px;text-transform:uppercase}.nav-link,.sub-link,.admin-link{width:100%;display:flex;align-items:center;gap:10px;border:0;text-align:left;text-decoration:none;color:#c5d0df;background:transparent;border-radius:9px;padding:11px 10px;font:inherit;font-size:13px;cursor:pointer}.nav-link:hover,.sub-link:hover,.admin-link:hover{background:#ffffff10;color:#fff}.nav-link.active,.sub-link.active,.admin-link.active{background:#2b5ec2;color:#fff}.nav-icon{width:22px;text-align:center;font-size:15px}.subnav{margin:3px 0 18px 22px;padding-left:12px;border-left:1px solid #ffffff24}.sub-link{font-size:12px;padding:9px 10px}.admin-link{margin-bottom:4px}.sidebar nav[hidden]{display:none!important}.sidebar-note{margin-top:auto;color:#8fa0b4;font-size:11px;line-height:1.6;padding:18px 8px 0}.app-main{min-width:0;flex:1}.topbar{height:74px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 36px}.topbar-context{font-size:12px;color:var(--muted)}.topbar-context strong{color:var(--text);font-size:13px}.topbar-user{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700}.topbar-user .avatar{width:34px;height:34px}.account-select{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:10px;font-weight:600}.account-select select{width:auto;min-width:190px;padding:7px 30px 7px 10px;font-size:12px;font-weight:600}.workspace{max-width:1280px;margin:0 auto;padding:32px 36px 56px}.page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}.eyebrow{font-size:11px;color:var(--blue);font-weight:700;letter-spacing:.7px;text-transform:uppercase}.page-heading h1{font-size:25px;color:#1c314b;margin:5px 0 5px}.page-heading p{font-size:13px;color:var(--muted);margin:0}.breadcrumb{font-size:12px;color:var(--muted);margin-bottom:18px}.breadcrumb span{color:#a7b2c1;padding:0 7px}.content-view[hidden]{display:none!important}.panel{scroll-margin-top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:18px;box-shadow:0 5px 18px #183b5b08}
+h2{font-size:18px;color:var(--navy);margin:0 0 14px}h3{font-size:15px;color:var(--navy);margin:22px 0 12px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.step{padding:8px 12px;border:0;border-radius:20px;background:#eaf0f6;color:#61738a;font:inherit;font-size:12px;font-weight:bold;cursor:pointer;transition:background .18s,color .18s}.step:hover{background:#dfe9f3;color:var(--navy)}.step:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.step.active{background:#dff5fb;color:#087d9b}
+.type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.type-card{border:2px solid var(--line);border-radius:12px;padding:18px;cursor:pointer;transition:.2s}.type-card.selected{border-color:var(--blue);background:#f1f8ff}.type-card input{margin-right:8px}.type-card strong{display:block;color:var(--navy);font-size:16px;margin-bottom:5px}.type-card span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:700;color:#33465c}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd7e4;border-radius:8px;font:inherit;font-size:14px;background:#fff;color:var(--text)}textarea{min-height:88px;resize:vertical}input:focus,select:focus,textarea:focus{outline:2px solid #b8e5f2;border-color:var(--cyan)}input[readonly],select:disabled,textarea[readonly]{background:#f3f6fa;color:#51647a;border-color:#d8e1ec;cursor:not-allowed}input[readonly]:focus,select:disabled:focus,textarea[readonly]:focus{outline:none;border-color:#d8e1ec}
+.hint{font-size:12px;color:var(--muted)}.conditional{display:none}.conditional.show{display:block}
+.notice{background:#eef8fc;border-left:4px solid var(--cyan);padding:12px 14px;border-radius:7px;font-size:13px;color:#31566b;margin:14px 0}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:22px}.btn{border:0;border-radius:8px;padding:11px 18px;font-weight:700;cursor:pointer}.primary{background:var(--blue);color:#fff}.secondary{background:#e9eff5;color:var(--navy)}.success{background:#e8f7ef;color:#17683b;padding:14px;border-radius:8px;display:none;margin-top:15px}
+.dashboard-intro{background:linear-gradient(115deg,#173e68,#2872ca);color:#fff;border-radius:16px;padding:28px 30px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:20px}.dashboard-intro .eyebrow{color:#b8d7ff}.dashboard-intro h2{color:#fff;font-size:22px;margin:5px 0}.dashboard-intro p{color:#e0ecfb;font-size:13px;margin:0;max-width:620px}.dashboard-badge{border:1px solid #ffffff4d;background:#ffffff18;padding:8px 12px;border-radius:20px;font-size:11px;white-space:nowrap}.section-title{font-size:16px;font-weight:700;color:#203650;margin:24px 0 14px}.dashboard-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.dashboard-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;text-align:left;cursor:pointer;transition:transform .18s,border-color .18s,box-shadow .18s;color:inherit;font:inherit}.dashboard-card:hover{transform:translateY(-2px);border-color:#9bbcf7;box-shadow:0 9px 22px #24466b12}.card-icon{width:40px;height:40px;border-radius:11px;background:#edf4ff;color:#2563eb;display:grid;place-items:center;font-size:17px;font-weight:700;margin-bottom:14px}.dashboard-card h3{margin:0 0 6px;font-size:15px}.dashboard-card p{font-size:12px;color:var(--muted);margin:0 0 18px}.card-link{font-size:12px;color:var(--blue);font-weight:700}.page-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.page-title-row h2{margin:0}.empty-state{text-align:center;padding:46px 20px}.empty-icon{width:52px;height:52px;margin:0 auto 14px;border-radius:16px;background:#edf4ff;color:#3973d6;display:grid;place-items:center;font-size:21px;font-weight:700}.empty-state h3{margin:0 0 7px}.empty-state p{font-size:13px;color:var(--muted);margin:0 auto;max-width:440px}.pill{display:inline-block;font-size:11px;font-weight:700;padding:5px 9px;border-radius:20px}.status-complete{background:#e8f7ef;color:#17683b}.status-processing{background:#fff3d9;color:#9a6b0d}.status-running{background:#eaf2ff;color:#2459a6}.review-list{display:grid;gap:12px}.review-item{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:20px 22px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 4px 14px #183b5b06}.review-info h2{font-size:15px;margin:0 0 5px}.review-info p{font-size:12px;color:var(--muted);margin:0}.review-status{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}.report-upload{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;background:#f0f8f3;border:1px solid #d5ecdd;border-radius:8px;color:#17683b;font-size:11px;font-weight:700}.review-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:300px;max-width:100%}.review-action{text-align:center;font-size:11px;line-height:1.35;padding:9px 10px}.notebook-frame{overflow:hidden;border:1px solid #cfd5dc;border-radius:9px;background:#fff;box-shadow:0 6px 20px #142b440c;color:#303942}.notebook-header{display:flex;align-items:center;gap:11px;padding:13px 17px;border-bottom:1px solid #e1e5e9}.notebook-mark{width:30px;height:30px;border:3px solid #ef7626;border-radius:50%;display:grid;place-items:center;color:#d85e18;font-size:14px;font-weight:700}.notebook-brand{font-size:14px;font-weight:700}.notebook-file{font-size:12px;color:#56616d;margin-left:10px}.notebook-kernel{margin-left:auto;color:#67727d;font-size:11px}.notebook-menu{display:flex;gap:19px;padding:9px 18px;border-bottom:1px solid #e6e9ec;font-size:12px;color:#3d4650}.notebook-toolbar{display:flex;align-items:center;gap:7px;padding:10px 16px;border-bottom:1px solid #e6e9ec;background:#fafbfc}.notebook-tool{border:1px solid #d5dbe1;border-radius:5px;background:#fff;padding:6px 10px;color:#56616d;font-size:11px}.notebook-tool:disabled{opacity:.62;cursor:not-allowed}.notebook-kernel-notice{margin:16px 20px 0;padding:11px 13px;border:1px solid #f0dfb6;border-radius:6px;background:#fff9e9;color:#78602d;font-size:12px}.notebook-body{padding:18px 20px 24px}.notebook-cell{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;margin-bottom:12px}.notebook-prompt{padding-top:12px;text-align:right;color:#7a858f;font:12px Consolas,monospace}.notebook-markdown{padding:8px 4px}.notebook-markdown h2{margin:0 0 6px;color:#263746;font-size:21px}.notebook-markdown p{margin:0;color:#58636d;font-size:13px}.notebook-code{margin:0;padding:13px 15px;border:1px solid #e0e4e8;border-radius:5px;background:#f7f8fa;color:#283748;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 Consolas,"Courier New",monospace}.notebook-output{margin:8px 0 0 60px;padding:7px 12px;color:#66717c;font:12px/1.5 Consolas,monospace}.notebook-status{display:flex;justify-content:space-between;gap:10px;padding:8px 13px;background:#edf2f7;border-top:1px solid #d9e0e7;color:#586b7d;font-size:10px}.notebook-title-group{display:flex;align-items:center;gap:14px;flex:1}.notebook-trusted{padding:3px 7px;border:1px solid #d9e0e5;border-radius:4px;color:#596771;font-size:10px}.kernel-dot{display:inline-block;width:8px;height:8px;margin-right:5px;border-radius:50%;background:#c08a36}.notebook-cell-type{width:auto;padding:5px 8px;border-color:#d5dbe1;border-radius:5px;font-size:11px}.notebook-back{margin-top:16px}.catalog-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px;padding:25px 28px;border-radius:15px;background:linear-gradient(115deg,#183a61,#246ab0);color:#fff}.catalog-hero h2{margin:0 0 6px;color:#fff;font-size:21px}.catalog-hero p{margin:0;color:#e3effb;font-size:13px}.catalog-hero-note{flex-shrink:0;padding:9px 12px;border:1px solid #ffffff50;border-radius:8px;color:#fff;font-size:11px}.catalog-controls{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;margin-bottom:15px}.catalog-controls input,.catalog-controls select{min-height:44px}.catalog-note{margin:0 0 18px;font-size:11px;color:var(--muted)}.catalog-count{font-size:12px;color:var(--muted);margin:0 0 12px}.catalog-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.catalog-card{padding:19px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 4px 14px #183b5b06}.catalog-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.catalog-category{color:#315d9c;background:#eef4fd;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:700}.catalog-format{font-size:10px;color:var(--muted);font-weight:700}.catalog-card h2{margin:0 0 7px;font-size:16px}.catalog-card p{min-height:40px;margin:0 0 16px;color:#687789;font-size:12px}.catalog-meta{display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid #eef1f4;color:#758295;font-size:10px}.catalog-empty{grid-column:1/-1;padding:30px;text-align:center;border:1px dashed #cbd5e1;border-radius:12px;color:var(--muted);font-size:13px}.catalog-choice{margin:0 0 16px;padding:14px 16px;border:1px solid #e0e5ea;border-radius:7px}.catalog-choice legend{padding:0 5px;color:#34465b;font-size:12px;font-weight:700}.catalog-choice-options{display:flex;gap:20px}.catalog-choice-options label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:400}.catalog-choice-options input,.dataset-modal-card input{width:auto;height:auto;margin:0;padding:0;flex:none}.dataset-picker[hidden]{display:none!important}.dataset-picker{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;padding:13px 15px;border:1px solid #dce5ef;border-radius:8px;background:#f8fafc}.selected-dataset-status{margin:4px 0 0;color:#50657d;font-size:11px}.catalog-dialog{width:min(780px,calc(100vw - 28px));max-height:85vh;padding:0;border:1px solid #cfd7df;border-radius:11px;box-shadow:0 20px 70px #0e223766;overflow:hidden}.catalog-dialog::backdrop{background:#10233a99}.catalog-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:19px 22px;border-bottom:1px solid #e2e7ec}.catalog-dialog-header h2{margin:0 0 4px;font-size:18px}.catalog-dialog-header p{margin:0;color:var(--muted);font-size:12px}.dialog-close{width:32px;height:32px;border:0;border-radius:6px;background:#f0f3f6;color:#485565;font-size:22px;cursor:pointer}.dataset-modal-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-height:58vh;overflow-y:auto;padding:16px 20px}.dataset-modal-card{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:flex-start;gap:10px;padding:13px;border:1px solid #dfe5ec;border-radius:8px;background:#fff;cursor:pointer}.dataset-modal-card.selected{border-color:#5a8bd5;background:#f0f6ff}.dataset-modal-card input{margin-top:3px}.dataset-modal-card strong{display:block;color:#34465b;font-size:12px}.dataset-modal-card p{margin:5px 0 8px;color:#687789;font-size:11px;line-height:1.45}.dataset-modal-meta{display:flex;flex-wrap:wrap;gap:7px;color:var(--muted);font-size:10px}.catalog-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 20px;border-top:1px solid #e2e7ec;background:#fafbfc}.catalog-dialog-footer span{color:var(--muted);font-size:11px}.review-actions-stack{grid-template-columns:1fr;width:300px}.report-row-result{max-width:300px;color:#586b7d;font-size:10px;text-align:right}.report-upload-form{margin:0}.report-dialog-body{padding:18px 22px 7px}.report-dialog-body>p{margin:0 0 15px;color:#687789;font-size:12px}.report-file-picker{display:grid;gap:8px;color:#34465b;font-size:12px;font-weight:700}.report-file-picker input{padding:9px;font-weight:400}.report-upload-note{margin-top:11px!important;color:#8a671f!important}.report-dialog-feedback{margin:12px 0 0;padding:10px 12px;border-radius:6px;background:#edf7ef;color:#17683b;font-size:12px}.app-footer{color:var(--muted);font-size:11px;padding:4px 0 20px}
+@media(max-width:900px){.sidebar{width:228px}.workspace{padding:26px 24px 44px}.topbar{padding:0 24px}.dashboard-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.app-shell{display:block}.sidebar{width:100%;padding:14px 14px 12px}.brand{padding:0 4px 12px;border:0}.profile{display:none}.nav-label,.sidebar-note{display:none}.sidebar>nav{display:flex;align-items:center;gap:6px;overflow-x:auto;padding-top:10px}.sidebar>nav>.nav-link{width:auto;white-space:nowrap}.subnav{display:flex;margin:0;padding:0;border:0;gap:4px}.sub-link{white-space:nowrap}.topbar{height:58px;padding:0 16px}.workspace{padding:22px 14px 36px}.page-heading h1{font-size:22px}.dashboard-cards,.type-grid,.grid{grid-template-columns:1fr}.dashboard-intro{padding:22px;align-items:flex-start;flex-direction:column}.dashboard-badge{display:none}.panel{padding:18px}.page-title-row{align-items:flex-start;flex-direction:column}.review-item{flex-direction:column;padding:17px}.review-status{align-items:flex-start}.report-row-result{text-align:left}.notebook-header{flex-wrap:wrap;padding:11px}.notebook-title-group{min-width:calc(100% - 50px);flex-wrap:wrap;gap:6px}.notebook-trusted{margin-left:40px}.notebook-kernel{width:100%;margin-left:41px}.notebook-menu{gap:12px;overflow-x:auto;white-space:nowrap}.notebook-toolbar{overflow-x:auto}.notebook-body{padding:14px 10px}.notebook-cell{grid-template-columns:36px minmax(0,1fr);gap:8px}.notebook-output{margin-left:44px}.catalog-hero{align-items:flex-start;flex-direction:column;padding:21px}.catalog-hero-note{white-space:normal}.catalog-controls,.catalog-grid,.dataset-modal-list{grid-template-columns:1fr}.catalog-card p{min-height:0}.catalog-choice-options{gap:14px;flex-wrap:wrap}.dataset-picker{align-items:flex-start;flex-direction:column}.catalog-dialog-header{padding:16px}.dataset-modal-list{max-height:58vh;padding:12px}.catalog-dialog-footer{align-items:flex-start;flex-direction:column}}
+.admin-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 4px 14px #183b5b06}.admin-table{width:100%;min-width:620px;border-collapse:collapse;text-align:left}.admin-table th,.admin-table td{padding:14px 16px;border-bottom:1px solid #edf0f4;font-size:12px}.admin-table th{background:#f8fafc;color:#607186;font-size:10px;letter-spacing:.5px;text-transform:uppercase}.admin-table tbody tr:last-child td{border-bottom:0}.admin-page-note{margin-top:14px;color:var(--muted);font-size:11px}
+.slurm-cluster-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px;padding:13px 16px;border:1px solid #dfe6ee;border-radius:10px;background:#fff}.slurm-cluster-bar>div{display:flex;align-items:center;gap:9px}.cluster-online-dot{width:9px;height:9px;border-radius:50%;background:#21a46b;box-shadow:0 0 0 4px #e6f7ee}.slurm-cluster-bar strong{color:#243b55;font-size:13px}.cluster-mode{padding-left:10px;border-left:1px solid #dfe5ec;color:#6e7c8b;font-size:11px}.cluster-demo-label{padding:5px 8px;border-radius:5px;background:#fff4dc;color:#96670d;font-size:9px;font-weight:800;letter-spacing:.5px}.slurm-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.slurm-summary-card{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:0 3px 12px #183b5b05}.slurm-summary-label{color:#738195;font-size:11px}.slurm-summary-card strong{color:#203750;font-size:24px;line-height:1.2}.slurm-summary-card strong small{color:#8794a3;font-size:13px;font-weight:500}.slurm-summary-foot{color:#687789;font-size:10px}.slurm-monitor-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:22px}.slurm-panel{padding:18px;border:1px solid var(--line);border-radius:11px;background:#fff}.slurm-panel-heading,.slurm-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.slurm-panel-heading{margin-bottom:18px}.slurm-panel-heading h2{margin:0;font-size:14px}.slurm-panel-heading>span,.slurm-section-heading small{color:var(--muted);font-size:10px}.utilization-row{margin-bottom:15px}.utilization-heading{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px}.utilization-heading strong{color:#354b64;font-size:11px}.utilization-heading span{color:#738195;font-size:10px}.utilization-track{height:8px;overflow:hidden;border-radius:8px;background:#edf1f5}.utilization-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3877d5,#60a5fa)}.utilization-legend{display:flex;gap:16px;padding-top:4px;color:#778598;font-size:10px}.utilization-legend span{display:flex;align-items:center;gap:6px}.utilization-legend i{width:8px;height:8px;border-radius:50%}.legend-used{background:#4386df}.legend-free{background:#dce4ec}.partition-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #edf0f4}.partition-row>div{display:flex;flex-direction:column;gap:3px}.partition-row strong{color:#354b64;font-size:12px}.partition-row small{color:#778598;font-size:10px}.slurm-section-heading{margin:20px 0 10px}.slurm-section-heading h2{margin:0;color:#253b53;font-size:15px}.slurm-section-heading h2 span{color:#8290a0;font-size:11px;font-weight:400}.slurm-table{min-width:850px}
+@media(max-width:650px){.sidebar>nav>.admin-link{width:auto;flex:0 0 auto;white-space:nowrap}.topbar-user{gap:7px}.account-select select{min-width:155px;padding-right:24px}.account-select span{font-size:9px}}
+@media(max-width:900px){.slurm-summary-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.slurm-monitor-grid{grid-template-columns:1fr}.slurm-cluster-bar{align-items:flex-start;flex-direction:column}.slurm-summary-grid{gap:8px}.slurm-summary-card{padding:12px}.slurm-section-heading{align-items:flex-start}}
+.user-management-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.user-management-toolbar h2{margin:0 0 3px;font-size:16px}.user-management-toolbar p{margin:0}.user-table{min-width:760px}.user-actions{display:flex;gap:7px}.user-actions .btn{padding:7px 10px;font-size:11px}.btn.danger{background:#b93838;color:#fff}.user-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.user-form-grid .field{min-width:0}.user-dialog-body{padding:18px 22px}.user-dialog-footer{display:flex;justify-content:flex-end;gap:9px;padding:13px 20px;border-top:1px solid #e2e7ec;background:#fafbfc}.delete-user-copy{margin:0;padding:20px 22px;color:#526174;font-size:13px}
+@media(max-width:650px){.user-management-toolbar{align-items:flex-start;flex-direction:column}.user-form-grid{grid-template-columns:1fr}.user-actions{flex-wrap:wrap}}
+.report-table{min-width:850px}.report-view-button{padding:7px 10px;font-size:11px}.report-view-button:disabled{opacity:.5;cursor:not-allowed}.pdf-viewer-dialog{width:min(1100px,96vw);height:90vh;max-height:90vh;padding:0;border:1px solid #39424b;border-radius:8px;background:#d7dbe0;box-shadow:0 20px 70px #0e223766;overflow:hidden}.pdf-viewer-dialog::backdrop{background:#10233ab3}.pdf-viewer-toolbar{height:56px;display:flex;align-items:center;gap:12px;padding:0 15px;background:#32383f;color:#fff}.pdf-viewer-close{width:30px;height:30px;border:0;border-radius:5px;background:#48515a;color:#fff;font-size:21px;cursor:pointer}.pdf-viewer-file{display:flex;flex-direction:column;gap:2px;min-width:0}.pdf-viewer-file strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.pdf-viewer-file small,.pdf-viewer-page{color:#c3c9cf;font-size:10px}.pdf-viewer-page{margin-left:auto}.pdf-viewer-canvas{height:calc(90vh - 56px);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:24px;background:#747b82}.pdf-sample-page{width:760px;max-width:100%;min-height:920px;padding:58px 62px;background:#fff;color:#29384a;box-shadow:0 4px 18px #10182055}.pdf-sample-brand{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:2px solid #275b91;color:#275b91;font-size:10px;font-weight:800;letter-spacing:.6px}.pdf-sample-brand span{color:#60748a;font-size:9px}.pdf-sample-page h1{margin:34px 0 5px;color:#243b55;font-size:23px}.pdf-sample-subtitle{margin:0;color:#6b7a89;font-size:12px}.pdf-sample-rule{height:1px;margin:22px 0;background:#dce2e8}.pdf-sample-details{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:0 0 30px}.pdf-sample-details div{padding:0 0 8px;border-bottom:1px solid #e8edf1}.pdf-sample-details dt{color:#718096;font-size:10px}.pdf-sample-details dd{margin:4px 0 0;color:#26384d;font-size:12px;font-weight:700}.pdf-sample-page h2{margin:24px 0 8px;color:#30465f;font-size:14px}.pdf-sample-page>p:not(.pdf-sample-subtitle){color:#566779;font-size:11px;line-height:1.7}.pdf-sample-placeholder{min-height:100px;padding:13px;border:1px solid #dfe5eb;color:#84909b;font-size:11px}.pdf-sample-page footer{margin-top:110px;padding-top:10px;border-top:1px solid #e1e6eb;color:#8793a0;font-size:9px}#uploadedReportFrame{width:min(900px,100%);height:100%;min-height:75vh;border:0;background:#fff}#uploadedReportFrame[hidden]{display:none!important}
+@media(max-width:650px){.pdf-viewer-canvas{padding:10px}.pdf-sample-page{min-height:850px;padding:35px 24px}.pdf-sample-details{grid-template-columns:1fr}.pdf-viewer-toolbar{padding:0 10px}}
+.eyebrow-link{padding:0;border:0;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}.eyebrow-link:hover{color:#174a9d}.eyebrow-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:2px}.reviewer-application{padding:21px 23px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 4px 14px #183b5b06}.reviewer-application-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}.reviewer-application-heading h2{margin:4px 0;font-size:16px}.reviewer-application-heading p,.reviewer-application-message{margin:0;color:var(--muted);font-size:12px}.reviewer-application-message{margin-top:18px;padding:12px 14px;border-radius:8px;background:#f6f8fb;color:#536579}.reviewer-actions{display:flex;gap:9px;margin-top:18px}.reviewer-actions[hidden],.reviewer-rejection-form[hidden],.reviewer-note[hidden],.review-actions[hidden]{display:none!important}.reviewer-actions .btn,.reviewer-form-actions .btn{font-size:12px;padding:9px 13px}.reviewer-rejection-form{display:grid;gap:8px;margin-top:18px}.reviewer-rejection-form label{font-size:12px}.reviewer-rejection-form textarea{min-height:110px;font-size:13px}.reviewer-form-actions{display:flex;justify-content:flex-end;gap:8px}.reviewer-note{margin-top:13px;padding:12px 14px;border:1px solid #f0dfb6;border-radius:8px;background:#fff9e9;color:#6b551f;font-size:12px}.reviewer-note strong{display:block;margin-bottom:4px}.reviewer-note p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.status-rejected{background:#fdeaea;color:#a52d2d}
+@media(max-width:650px){.reviewer-application{padding:17px}.reviewer-application-heading{flex-direction:column}.reviewer-actions{flex-direction:column}.reviewer-actions .btn{width:100%}.reviewer-form-actions{flex-wrap:wrap}}
+.gpu-submenu{display:grid;gap:2px}.gpu-submenu-toggle{justify-content:space-between}.gpu-submenu-toggle>span:first-child{display:flex;align-items:center;gap:10px}.submenu-chevron{margin-left:auto;transition:transform .18s}.gpu-submenu-toggle[aria-expanded="false"] .submenu-chevron{transform:rotate(-90deg)}.gpu-submenu-items{display:grid;gap:2px;margin:2px 0 5px 11px;padding-left:9px;border-left:1px solid #ffffff24}.gpu-submenu-items[hidden]{display:none!important}.gpu-submenu-items .sub-link{padding:8px 9px;font-size:11px}
+@media(max-width:650px){.sidebar>nav{flex-wrap:wrap;overflow-x:visible}.subnav{display:flex;flex-wrap:wrap;align-items:flex-start;overflow:visible}.gpu-submenu{flex:1 0 100%;min-width:100%}.gpu-submenu-items{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 5px 12px;padding:0;border:0}.gpu-submenu-items .sub-link{width:auto;flex:0 0 auto;white-space:nowrap}}
+.reviewer-card-tools{display:flex;gap:8px;margin-top:15px}.reviewer-card-tools .btn{padding:8px 12px;font-size:11px}.proposal-preview{max-height:60vh;overflow:auto;margin:18px 22px;padding:24px;border:1px solid #dfe5ec;border-radius:8px;background:#fff}.proposal-simulation-label{display:inline-block;padding:5px 8px;border-radius:5px;background:#fff3d9;color:#9a6b0d;font-size:9px;font-weight:800;letter-spacing:.5px}.proposal-preview h1{margin:16px 0 8px;color:#243b55;font-size:22px}.proposal-preview>p,.proposal-preview-section p{margin:0;color:#5f6f80;font-size:12px;line-height:1.65}.proposal-preview-section{margin-top:20px;padding-top:16px;border-top:1px solid #e8edf2}.proposal-preview-section h3{margin:0 0 7px;font-size:13px}.proposal-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 20px;border-top:1px solid #e2e7ec;background:#fafbfc}.proposal-dialog-footer p{margin:0;color:var(--muted);font-size:10px}.proposal-dialog-controls{display:flex;align-items:center;gap:8px}.proposal-validator-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:380px;max-width:100%}.proposal-validator-actions .btn{width:100%;min-width:0;padding:9px 10px;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.3}.proposal-validator-actions[hidden]{display:none!important}.validator-rejection-feedback{margin:12px 0 0;padding:10px 12px;border-radius:6px;background:#fdeaea;color:#a52d2d;font-size:12px}
+@media(max-width:650px){.reviewer-card-tools{flex-wrap:wrap}.proposal-preview{margin:12px;padding:18px;max-height:max(100px,calc(85vh - 360px))}#proposalDialog{overflow-y:auto}.proposal-dialog-footer{align-items:flex-start;flex-direction:column}.proposal-dialog-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}.proposal-validator-actions{grid-column:1/-1;grid-template-columns:1fr;width:100%}.proposal-dialog-controls>.btn{grid-column:1/-1;justify-self:end}}
+.proposal-data-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}.proposal-data-list>div{min-width:0}.proposal-data-list dt{font-size:10px;font-weight:700;color:var(--muted)}.proposal-data-list dd{margin:2px 0 0;font-size:12px;color:#33465c;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){.proposal-data-list{grid-template-columns:1fr}}
+.steps[role="tablist"]{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-bottom:18px;border:1px solid var(--line);border-bottom:0;border-radius:11px 11px 0 0;background:#fff;overflow-x:auto}.steps[role="tablist"] .step{min-width:0;padding:12px 8px;border:0;border-bottom:3px solid transparent;border-radius:0;background:#fff;text-align:center;white-space:nowrap;font-size:11px}.steps[role="tablist"] .step.active{border-bottom-color:var(--blue);background:#f4f8ff;color:#174a9d}.form-tab-panel[hidden]{display:none!important}.form-tab-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px;padding-top:16px;border-top:1px solid #e8edf2}.form-tab-footer>span{color:var(--muted);font-size:11px;white-space:nowrap}.form-tab-footer .btn,.form-actions-right .btn{font-size:12px;padding:9px 13px}.form-actions-right{display:flex;gap:9px}
+@media(max-width:960px){.steps[role="tablist"]{grid-template-columns:repeat(6,minmax(145px,1fr))}}
+@media(max-width:650px){.form-tab-footer{flex-wrap:wrap}.form-tab-footer>span{order:-1;width:100%}.form-tab-footer .btn{flex:1 1 auto}.form-actions-right{flex:1 1 100%;justify-content:flex-end}}
+.gpu-portal-frame{display:block;width:100%;height:calc(100vh - 190px);min-height:720px;border:1px solid var(--line);border-radius:14px;background:#fff}
+@media(max-width:650px){.gpu-portal-frame{height:calc(100vh - 160px);min-height:680px}}
+.catalog-frame{display:block;width:100%;height:calc(100vh - 140px);min-height:680px;border:0;border-radius:12px;background:#f8fafc}
+@media(max-width:650px){.catalog-frame{height:calc(100vh - 110px);min-height:620px}}
+.catalog-dialog{overflow-x:hidden;overflow-y:auto}
+@media(max-width:650px){.dataset-modal-list{max-height:calc(85vh - 250px)}.catalog-dialog-footer>.btn{width:100%;text-align:center}.user-form-grid{grid-template-columns:1fr}.user-dialog-footer{justify-content:space-between}.user-dialog-footer .btn{flex:1 1 0;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center}}
+</style>
+<style>
+@media(max-width:650px){.topbar{height:auto;min-height:58px;flex-wrap:wrap;gap:8px;padding:8px 14px}.topbar-context{flex:1 1 100%;min-width:0}.topbar-user{width:100%;justify-content:flex-end}.review-item,.review-info,.review-status{width:100%;min-width:0}.steps[role="tablist"]{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.steps[role="tablist"] .step{white-space:normal;line-height:1.3}}
+</style>
+<style>
+.jp-shell{height:min(790px,calc(100vh - 180px));min-height:600px;display:flex;flex-direction:column;overflow:hidden;border:1px solid #c7c7c7;background:#fff;box-shadow:0 4px 18px #172b4610;color:#333}
+.jp-menu-bar{height:37px;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid #c9c9c9;flex:none}
+.jp-logo{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#f4cf19;color:#333;font-size:13px;font-weight:800}
+.jp-menu-bar nav{display:flex;align-items:center;gap:2px;min-width:0}
+.jp-menu-bar button,.jp-activity-bar button,.jp-file-toolbar button,.jp-tabs button{font:inherit}
+.jp-menu-bar nav button{border:0;background:transparent;padding:6px 8px;color:#303030;font-size:12px;cursor:pointer}
+.jp-menu-bar nav button:hover,.jp-file-toolbar button:hover{background:#eef2f5}
+.jp-settings{margin-left:auto;border:0;background:transparent;color:#5e6872;font-size:17px;cursor:pointer}
+.jp-workspace{display:grid;grid-template-columns:36px 260px minmax(0,1fr);min-height:0;flex:1}
+.jp-activity-bar{display:flex;flex-direction:column;align-items:center;gap:8px;padding:9px 3px;border-right:1px solid #ddd;background:#f8f8f8}
+.jp-activity-bar button{width:29px;height:31px;border:0;border-left:2px solid transparent;background:transparent;color:#6b6b6b;font-size:17px;cursor:pointer}
+.jp-activity-bar button.active{border-left-color:#1683d8;color:#333}
+.jp-file-browser{display:flex;min-width:0;flex-direction:column;border-right:1px solid #c9c9c9;background:#fff}
+.jp-file-toolbar{height:42px;display:flex;align-items:center;justify-content:space-around;border-bottom:1px solid #ddd}
+.jp-file-toolbar button{width:31px;height:29px;border:0;background:transparent;color:#5d6872;font-size:15px;cursor:pointer}
+.jp-file-path{padding:8px 11px;border-bottom:1px solid #eee;color:#343434;font-size:12px}
+.jp-file-columns{display:grid;grid-template-columns:minmax(0,1fr) 70px;padding:7px 10px;border-bottom:1px solid #ddd;color:#4b4b4b;font-size:11px;font-weight:700}
+.jp-file-list{min-height:0;overflow:auto;padding:3px 0}
+.jp-file-list button{display:grid;width:100%;grid-template-columns:17px minmax(0,1fr) 48px;align-items:center;gap:4px;padding:5px 8px;border:0;background:#fff;color:#323232;text-align:left;font:12px Arial,Helvetica,sans-serif;cursor:pointer}
+.jp-file-list button:hover{background:#f0f5fa}
+.jp-file-list button.active{background:#1976d2;color:#fff}
+.jp-file-list button span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jp-file-list time{color:#777;font-size:10px;text-align:right;white-space:nowrap}
+.jp-file-list button.active time{color:#eaf4ff}
+.jp-file-icon{color:#e87528;font-size:14px}
+.jp-file-list button.active .jp-file-icon{color:#fff}
+.jp-file-browser-footer{display:flex;gap:15px;margin-top:auto;padding:6px 10px;border-top:1px solid #ddd;color:#5d6872;font-size:10px}
+.jp-main{display:flex;min-width:0;min-height:0;flex-direction:column;background:#fff}
+.jp-tabs{height:36px;display:flex;align-items:stretch;overflow-x:auto;border-bottom:1px solid #c9c9c9;background:#f3f3f3;flex:none}
+.jp-tabs button{flex:none}
+.jp-tab{display:flex;align-items:center;gap:8px;max-width:290px;padding:0 12px;border:0;border-right:1px solid #ddd;background:#f5f5f5;color:#4c4c4c;font-size:12px;cursor:pointer}
+.jp-tab.active{border-top:2px solid #1885d5;background:#fff;color:#222}
+.jp-tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jp-new-tab{width:34px;border:0;background:transparent;color:#444;font-size:20px;cursor:pointer}
+.jp-pane{min-width:0;min-height:0;flex:1;overflow:auto}
+.jp-pane[hidden]{display:none}
+.jp-launcher-pane{background:#fff}
+.jp-launcher-content{max-width:1000px;margin:0 auto;padding:24px 16px}
+.jp-breadcrumb{margin:8px 0 23px;color:#555;font-size:14px}
+.jp-launcher-section{margin-bottom:26px}
+.jp-launcher-section h2{display:flex;align-items:center;gap:13px;margin:0 0 16px;padding-bottom:9px;border-bottom:1px solid #d9d9d9;color:#333;font-size:15px;font-weight:400}
+.jp-section-icon{width:28px;height:28px;display:grid;place-items:center;color:#fff;font-size:17px;font-weight:700}
+.notebook-icon{background:#f47721}.console-icon{background:#1876d2;font-family:Consolas,monospace}.other-icon{background:#555;font-family:Consolas,monospace;font-size:13px}
+.jp-launcher-cards{display:flex;flex-wrap:wrap;gap:12px 8px;padding-left:2px}
+.jp-launcher-card{width:106px;height:108px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:7px 5px;border:1px solid #ddd;border-radius:2px;background:#fff;box-shadow:0 2px 5px #00000030;color:#222;text-align:center;font:12px Arial,Helvetica,sans-serif;cursor:pointer}
+.jp-launcher-card:hover,.jp-launcher-card:focus-visible{border-color:#8eb6d9;background:#f8fbff;box-shadow:0 3px 8px #00000030;outline:none}
+.jp-kernel-logo{height:54px;min-width:52px;display:flex;align-items:center;justify-content:center;position:relative;font-size:37px;font-weight:700;line-height:1}
+.logo-pyodide{color:#111;font-family:Arial,sans-serif;font-weight:400;letter-spacing:-4px}.logo-pyodide small{position:absolute;right:-4px;bottom:2px;padding:2px;background:#6547ef;color:#fff;font-size:9px;letter-spacing:0}
+.logo-cpp{color:#5792ce;text-shadow:2px 2px #1a578f}.logo-cpp small{font-size:14px}.logo-c{color:#aabbd0;font-size:48px}.logo-fortran{color:#df3d27;font-family:Georgia,serif;text-shadow:2px 1px #333}
+.logo-python{width:51px;height:45px;min-width:51px}.logo-python i,.logo-python b{position:absolute;width:27px;height:27px;border-radius:9px 9px 4px 9px;background:#3572a5}.logo-python i{top:3px;left:4px}.logo-python b{right:4px;bottom:3px;border-radius:4px 9px 9px 9px;background:#ffd43b}.logo-python i:after,.logo-python b:after{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;content:""}.logo-python i:after{top:5px;left:6px}.logo-python b:after{right:6px;bottom:5px}
+.logo-r{color:#3869ad;font-style:italic;font-size:40px;text-shadow:-5px -5px #b4b4b4}.logo-sqlite{width:42px;height:38px;min-width:42px;border-radius:5px;background:linear-gradient(135deg,#34a4e7,#174873);color:#15344b;font-size:27px;box-shadow:inset -3px -3px #a5d6ef}
+.logo-terminal{width:45px;height:40px;min-width:45px;background:#444;color:#fff;font:700 23px Consolas,monospace}.logo-text,.logo-other{color:#656565;font-size:42px}.logo-markdown{color:#a222b5;font-size:44px}
+.jp-launcher-status{margin:0 0 12px;color:#6c7782;font-size:11px}
+.jp-notebook-pane{padding:16px;overflow:auto}.jp-notebook-pane .notebook-frame{max-width:100%;margin:0 auto}.jp-notebook-pane>.notebook-back{display:block;margin:14px auto 0}
+@media(max-width:950px){.jp-workspace{grid-template-columns:34px 220px minmax(0,1fr)}.jp-launcher-content{padding:20px 18px}.jp-launcher-cards{gap:10px}}
+@media(max-width:650px){.jp-shell{height:calc(100vh - 155px);min-height:500px}.jp-menu-bar{gap:5px;padding:0 5px}.jp-menu-bar nav{overflow-x:auto}.jp-menu-bar nav button{padding:6px 5px;font-size:10px}.jp-settings{display:none}.jp-workspace{grid-template-columns:30px 155px minmax(0,1fr)}.jp-file-toolbar button{width:24px;font-size:12px}.jp-file-columns{grid-template-columns:minmax(0,1fr) 48px;padding-right:5px;padding-left:7px}.jp-file-list button{grid-template-columns:15px minmax(0,1fr);padding:6px}.jp-file-list time{display:none}.jp-launcher-content{padding:16px 12px}.jp-breadcrumb{margin:4px 0 18px}.jp-launcher-cards{gap:9px;justify-content:flex-start}.jp-launcher-card{width:92px;height:100px}.jp-notebook-pane{padding:8px}.jp-notebook-pane .notebook-header{flex-wrap:wrap}.jp-notebook-pane .notebook-title-group{min-width:calc(100% - 50px);flex-wrap:wrap;gap:6px}.jp-notebook-pane .notebook-trusted{margin-left:40px}.jp-notebook-pane .notebook-kernel{width:100%;margin-left:41px}.jp-notebook-pane .notebook-menu{gap:12px;overflow-x:auto;white-space:nowrap}.jp-notebook-pane .notebook-toolbar{overflow-x:auto}.jp-notebook-pane .notebook-body{padding:14px 10px}.jp-notebook-pane .notebook-cell{grid-template-columns:36px minmax(0,1fr);gap:8px}.jp-notebook-pane .notebook-output{margin-left:44px}}
+</style>
+<style>
+#projectModulesNav[hidden]{display:none!important}
+.project-list-heading{display:flex;align-items:center;justify-content:space-between;margin:28px 0 14px}
+.project-list-heading h2{margin:0 0 3px;font-size:16px}
+.project-list-heading p{margin:0}
+.project-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.project-card{display:flex;min-width:0;flex-direction:column;padding:20px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 4px 14px #183b5b06}
+.project-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.project-card h3{margin:0 0 7px;color:var(--navy);font-size:16px}
+.project-card p{margin:0 0 16px;color:#687789;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.project-card-icon{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:10px;background:#edf4ff;color:#2563eb;font-size:19px}
+.project-card-services{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;margin-bottom:16px}
+.project-service-tag{padding:5px 8px;border-radius:6px;background:#f1f5f9;color:#526174;font-size:10px;font-weight:700}
+.project-card .btn{align-self:flex-start}
+.project-workspace-intro{display:flex;align-items:center;gap:14px;margin:6px 0 26px;padding:16px 18px;border:1px solid #d5e5f7;border-radius:10px;background:#f0f7ff}
+.project-workspace-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:11px;background:#dcecff;color:#2563eb;font-size:21px}
+.project-workspace-intro strong{color:var(--navy);font-size:14px}
+.project-workspace-intro p{margin:3px 0 0;color:#586b7d;font-size:12px}
+.project-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.project-module-card{min-width:0;padding:21px;border:1px solid var(--line);border-radius:13px;background:#fff;box-shadow:0 4px 14px #183b5b06}
+.project-module-icon{width:42px;height:42px;display:grid;place-items:center;margin-bottom:15px;border-radius:11px;font-size:20px}
+.infrastructure-icon{background:#eaf2ff;color:#2563eb}.data-icon{background:#e9f8f5;color:#11836d}
+.project-module-card .eyebrow{font-size:10px}
+.project-module-card h2{margin:5px 0 7px;font-size:17px}
+.project-module-card p{min-height:48px;margin:0 0 18px;color:#687789;font-size:12px;line-height:1.6}
+.project-module-actions{display:flex;flex-wrap:wrap;gap:8px}
+.project-module-actions .btn{font-size:12px}
+@media(max-width:700px){.project-list,.project-module-grid{grid-template-columns:1fr}.project-module-card p{min-height:0}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+<div class="brand"><div class="brand-mark">AI</div><div><div class="brand-name">AI Eng Sandbox</div><div class="brand-caption">Portal layanan infrastruktur AI</div></div></div>
+<div class="profile"><div class="avatar" id="sidebarAvatar">PS</div><div><div class="profile-name" id="sidebarAccountName">Pengguna Sandbox</div><div class="profile-role" id="sidebarAccountRole">Akun pengguna</div></div></div>
+<nav id="userNav" aria-label="Navigasi pengguna">
+<div class="nav-label">Menu utama</div>
+<button type="button" class="nav-link active" data-view="projects"><span class="nav-icon">▦</span>AI Eng Sandbox</button>
+<div id="projectModulesNav" class="subnav" hidden>
+<button type="button" id="projectWorkspaceNav" class="sub-link" data-view="projectWorkspace"><span class="nav-icon">▧</span><span id="sidebarActiveProjectName">Project</span></button>
+<div class="gpu-submenu">
+<button id="usageGpuSubmenuToggle" type="button" class="sub-link gpu-submenu-toggle active" aria-expanded="true" aria-controls="usageGpuSubmenu"><span>AI Infrastructure Sandbox</span><span class="submenu-chevron" aria-hidden="true">⌄</span></button>
+<div id="usageGpuSubmenu" class="gpu-submenu-items">
+<button type="button" class="sub-link" data-view="dashboard">Dashboard</button>
+<button type="button" class="sub-link active" data-view="form">Pengajuan Penggunaan GPU</button>
+<button type="button" class="sub-link" data-view="review">Hasil Review</button>
+<button type="button" class="sub-link" data-view="history">History Penggunaan GPU</button>
+</div>
+</div>
+<div class="gpu-submenu">
+<button id="dataCatalogSubmenuToggle" type="button" class="sub-link gpu-submenu-toggle" data-view="catalog" aria-expanded="false" aria-controls="dataCatalogSubmenu"><span>AI Data Sandbox</span><span class="submenu-chevron" aria-hidden="true">⌄</span></button>
+<div id="dataCatalogSubmenu" class="gpu-submenu-items" hidden>
+<button type="button" class="sub-link active" data-catalog-section="catalog">Katalog Dataset</button>
+<button type="button" class="sub-link" data-catalog-section="access">Manajemen Akses</button>
+<button type="button" class="sub-link" data-catalog-section="credentials">Kredensial API</button>
+<button type="button" class="sub-link" data-catalog-section="submit-data">Tambah Data</button>
+<button type="button" class="sub-link" data-catalog-section="data-needs">Kebutuhan Data</button>
+<button type="button" class="sub-link" data-catalog-section="audit">Audit Trail</button>
+</div>
+</div>
+</div>
+</nav>
+<nav id="adminNav" aria-label="Navigasi admin" hidden>
+<div class="nav-label">Menu admin</div>
+<div class="gpu-submenu">
+<button id="adminGpuSubmenuToggle" type="button" class="admin-link gpu-submenu-toggle" aria-expanded="true" aria-controls="adminGpuSubmenu"><span><span class="nav-icon">▦</span>AI Infrastructure Sandbox</span><span class="submenu-chevron" aria-hidden="true">⌄</span></button>
+<div id="adminGpuSubmenu" class="gpu-submenu-items">
+<button type="button" class="sub-link active" data-view="adminDashboard">Dashboard Admin</button>
+<button type="button" class="sub-link" data-view="adminReports">Laporan Penggunaan GPU</button>
+<button type="button" class="sub-link" data-view="adminUsers">Manajemen User</button>
+<button type="button" class="sub-link" data-view="adminResources">Manajemen Resource</button>
+<button type="button" class="sub-link" data-view="portalAdmin">Portal GPU Admin</button>
+</div>
+</div>
+<div class="gpu-submenu">
+<button id="adminDataCatalogSubmenuToggle" type="button" class="admin-link gpu-submenu-toggle" aria-expanded="true" aria-controls="adminDataCatalogSubmenu"><span><span class="nav-icon">▤</span>AI Data Sandbox</span><span class="submenu-chevron" aria-hidden="true">⌄</span></button>
+<div id="adminDataCatalogSubmenu" class="gpu-submenu-items">
+<button type="button" class="sub-link" data-catalog-section="catalog">Katalog Dataset</button>
+<button type="button" class="sub-link" data-catalog-section="access">Manajemen Akses</button>
+<button type="button" class="sub-link" data-catalog-section="manage-data">Manajemen Data</button>
+<button type="button" class="sub-link" data-catalog-section="submit-data">Tambah Data</button>
+<button type="button" class="sub-link" data-catalog-section="data-needs">Kebutuhan Data</button>
+<button type="button" class="sub-link" data-catalog-section="audit">Audit Trail</button>
+</div>
+</div>
+</nav>
+<nav id="reviewerNav" aria-label="Navigasi reviewer" hidden>
+<div class="nav-label">Menu reviewer</div>
+<button type="button" class="admin-link" data-view="reviewerApplications"><span class="nav-icon">✓</span>Review Pengajuan</button>
+</nav>
+<nav id="validatorNav" aria-label="Navigasi validator" hidden>
+<div class="nav-label">Menu validator</div>
+<button type="button" class="admin-link" data-view="validatorApplications"><span class="nav-icon">✓</span>Validasi Pengajuan GPU</button>
+<button type="button" class="admin-link" data-catalog-section="validate-data"><span class="nav-icon">▤</span>Validasi Tambah Data</button>
+</nav>
+<div class="sidebar-note">Platform fasilitasi komputasi dan data untuk pengembangan kecerdasan artifisial.</div>
+</aside>
+<div class="app-main">
+<header class="topbar"><div class="topbar-context">Workspace <span> / </span> <strong id="topbarSection">Project</strong></div><div class="topbar-user"><div class="avatar" id="accountAvatar">PS</div><label class="account-select"><span>Akun aktif</span><select id="accountSwitcher" aria-label="Ganti akun"><option value="user">Akun Pengguna Sandbox</option><option value="reviewer">Akun Reviewer</option><option value="validator">Akun Validator</option><option value="admin">Akun Admin</option></select></label></div></header>
+<main class="workspace">
+<section class="content-view" id="projectsView">
+<div class="page-heading"><div><div class="eyebrow">AI Eng Sandbox</div><h1>Project</h1><p>Buat dan kelola project. AI Infrastructure Sandbox dan AI Data Sandbox tersedia bersama dalam setiap project.</p></div><button type="button" id="openProjectDialog" class="btn primary">＋ Create Project</button></div>
+<div class="project-list-heading"><div><h2>Project Anda</h2><p id="projectCount" class="hint">0 project</p></div></div>
+<div id="projectEmptyState" class="empty-state"><div class="empty-icon">▧</div><h3>Belum ada project</h3><p>Buat project untuk mulai menggunakan layanan AI Infrastructure Sandbox dan AI Data Sandbox dalam satu workspace.</p><button type="button" class="btn primary" data-open-project-dialog>＋ Create Project</button></div>
+<div id="projectList" class="project-list" aria-label="Daftar project"></div>
+<p class="admin-page-note">Project pada prototipe ini hanya tersimpan selama halaman dibuka dan belum terhubung ke backend.</p>
+</section>
+<section class="content-view" id="projectWorkspaceView" hidden>
+<div class="breadcrumb"><button type="button" class="btn secondary" data-view="projects" style="padding:6px 10px;font-size:12px">← Semua Project</button></div>
+<div class="page-heading"><div><div class="eyebrow">Project / Workspace</div><h1 id="projectWorkspaceTitle">Project</h1><p id="projectWorkspaceDescription">Workspace project untuk mengelola komputasi dan data.</p></div></div>
+<div class="project-workspace-intro"><span class="project-workspace-icon">▧</span><div><strong>Workspace terpadu</strong><p>Kelola komputasi GPU dan dataset project ini dari satu tempat.</p></div></div>
+<div class="section-title">Layanan dalam project ini</div>
+<div class="project-module-grid">
+<article class="project-module-card">
+<div class="project-module-icon infrastructure-icon">▦</div><div class="eyebrow">Komputasi dan model AI</div><h2>AI Infrastructure Sandbox</h2><p>Ajukan kebutuhan GPU, pantau review, dan kelola aktivitas komputasi untuk project ini.</p>
+<div class="project-module-actions"><button type="button" class="btn primary" data-view="dashboard">Buka Infrastructure</button><button type="button" class="btn secondary" data-view="form">Buat pengajuan GPU</button></div>
+</article>
+<article class="project-module-card">
+<div class="project-module-icon data-icon">▤</div><div class="eyebrow">Dataset dan akses data</div><h2>AI Data Sandbox</h2><p>Temukan dataset, kelola akses, dan siapkan data yang digunakan oleh project ini.</p>
+<div class="project-module-actions"><button type="button" class="btn primary" data-catalog-section="catalog">Buka Data Sandbox</button></div>
+</article>
+</div>
+</section>
+<section class="content-view" id="dashboardView" hidden>
+<div class="page-heading"><div><div class="eyebrow">AI Eng Sandbox</div><h1>Dashboard Penggunaan GPU</h1><p>Kelola pengajuan, pantau hasil review, dan lihat riwayat penggunaan GPU Anda.</p></div></div>
+<div class="dashboard-intro"><div><div class="eyebrow">Layanan komputasi AI</div><h2>Selamat datang di layanan GPU</h2><p>Ajukan kebutuhan komputasi GPU untuk proyek kecerdasan artifisial, lalu pantau proses review dan riwayat pengajuan Anda.</p></div><div class="dashboard-badge">Layanan Penggunaan GPU</div></div>
+<div class="section-title">Menu Penggunaan GPU</div>
+<div class="dashboard-cards">
+<button type="button" class="dashboard-card" data-view="form"><span class="card-icon">＋</span><h3>Pengajuan Penggunaan GPU</h3><p>Isi formulir pengajuan untuk menyampaikan kebutuhan komputasi proyek AI Anda.</p><span class="card-link">Buat pengajuan <span aria-hidden="true">→</span></span></button>
+<button type="button" class="dashboard-card" data-view="review"><span class="card-icon">✓</span><h3>Hasil Review</h3><p>Lihat status dan hasil peninjauan terhadap pengajuan penggunaan GPU.</p><span class="card-link">Lihat hasil review <span aria-hidden="true">→</span></span></button>
+<button type="button" class="dashboard-card" data-view="history"><span class="card-icon">↻</span><h3>History Penggunaan GPU</h3><p>Telusuri riwayat pengajuan dan penggunaan GPU yang pernah Anda lakukan.</p><span class="card-link">Lihat riwayat <span aria-hidden="true">→</span></span></button>
+</div>
+</section>
+<section class="content-view" id="formView" hidden>
+<div class="breadcrumb"><button type="button" class="btn secondary" data-view="dashboard" style="padding:6px 10px;font-size:12px">← Kembali ke dashboard</button></div>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="dashboard">Penggunaan GPU</button> <span aria-hidden="true">/</span> Pengajuan</div><h1>Pengajuan Penggunaan GPU</h1><p>Lengkapi formulir kebutuhan komputasi GPU untuk pengembangan dan pemanfaatan kecerdasan artifisial.</p></div></div>
+<nav class="steps" role="tablist" aria-label="Langkah formulir pengajuan GPU">
+<button id="stepTab1" type="button" role="tab" class="step active" aria-selected="true" aria-controls="identitySection" tabindex="0" data-tab-target="identitySection">1. Identitas Pemohon</button>
+<button id="stepTab2" type="button" role="tab" class="step" aria-selected="false" aria-controls="responsibleSection" tabindex="-1" data-tab-target="responsibleSection">2. Penanggung Jawab</button>
+<button id="stepTab3" type="button" role="tab" class="step" aria-selected="false" aria-controls="projectSection" tabindex="-1" data-tab-target="projectSection">3. Informasi Proyek AI</button>
+<button id="stepTab4" type="button" role="tab" class="step" aria-selected="false" aria-controls="gpuNeedsSection" tabindex="-1" data-tab-target="gpuNeedsSection">4. Kebutuhan GPU</button>
+<button id="stepTab5" type="button" role="tab" class="step" aria-selected="false" aria-controls="dataNeedsSection" tabindex="-1" data-tab-target="dataNeedsSection">5. Data yang Digunakan</button>
+<button id="stepTab6" type="button" role="tab" class="step" aria-selected="false" aria-controls="documentsSection" tabindex="-1" data-tab-target="documentsSection">6. Dokumen</button>
+</nav>
+<form id="gpuForm" novalidate>
+<section class="panel form-tab-panel" id="identitySection" role="tabpanel" aria-labelledby="stepTab1" tabindex="0">
+<h2>1. Identitas Pemohon</h2>
+<p class="hint">Data identitas pemohon sudah terisi secara otomatis dari profil akun dan tidak dapat diubah.</p>
+<div class="grid">
+<div class="field"><label for="namaEntitasInput">Nama entitas *</label><input id="namaEntitasInput" name="nama_entitas" value="PT Nusantara Data Analitika" readonly required></div>
+<div class="field"><label for="jenisPenggunaInput">Jenis pengguna *</label><input id="jenisPenggunaInput" name="jenis_pengguna" value="Pelaku Usaha" readonly required></div>
+<div class="field"><label for="emailEntitasInput">Email entitas *</label><input id="emailEntitasInput" name="email_entitas" type="email" value="kontak@nusantaradata.id" readonly required></div>
+<div class="field"><label for="teleponEntitasInput">No. telepon entitas *</label><input id="teleponEntitasInput" name="telepon_entitas" type="tel" value="021-5089-4120" readonly required></div>
+<div class="field"><label for="peranAkunInput">Peran akun *</label><input id="peranAkunInput" name="peran_akun" value="Pemohon GPU" readonly required></div>
+</div>
+<div class="notice">Data identitas pada prototipe ini sudah terisi otomatis dan bersifat tetap (tidak dapat diubah).</div>
+<div class="form-tab-footer"><span>Langkah 1 dari 6</span><button type="button" class="btn primary" data-tab-next="responsibleSection">Selanjutnya: Penanggung Jawab →</button></div>
+</section>
+<section class="panel form-tab-panel" id="responsibleSection" role="tabpanel" aria-labelledby="stepTab2" tabindex="0" hidden>
+<h2>2. Penanggung Jawab</h2><p class="hint">Data penanggung jawab proyek sudah terisi otomatis dari profil akun dan tidak dapat diubah.</p><div class="grid">
+<div class="field"><label for="namaPicInput">Nama lengkap *</label><input id="namaPicInput" name="nama_pic" value="Raka Pratama Wijaya" readonly required></div>
+<div class="field"><label for="jabatanPicInput">Jabatan *</label><input id="jabatanPicInput" name="jabatan_pic" value="Kepala Tim Riset &amp; Rekayasa AI" readonly required></div>
+<div class="field"><label for="emailPicInput">Email kedinasan/perusahaan *</label><input id="emailPicInput" name="email_pic" type="email" value="raka.pratama@nusantaradata.id" readonly required></div>
+<div class="field"><label for="teleponPicInput">Nomor telepon *</label><input id="teleponPicInput" name="telepon_pic" type="tel" value="0812-8490-3317" readonly required></div>
+</div><div class="form-tab-footer"><button type="button" class="btn secondary" data-tab-previous="identitySection">← Identitas Pemohon</button><span>Langkah 2 dari 6</span><button type="button" class="btn primary" data-tab-next="projectSection">Selanjutnya: Proyek AI →</button></div></section>
+<section class="panel form-tab-panel" id="projectSection" role="tabpanel" aria-labelledby="stepTab3" tabindex="0" hidden>
+<h2>3. Informasi Proyek AI</h2><div class="grid">
+<div class="field"><label>Nama proyek / use case AI *</label><input name="nama_proyek" required></div>
+<div class="field"><label for="sektorProyekSelect">Sektor penerapan (KBLI) *</label><select id="sektorProyekSelect" name="sektor_proyek" required><option value="">Pilih sektor KBLI</option><option value="KBLI 1">KBLI 1</option><option value="KBLI 2">KBLI 2</option><option value="KBLI 3">KBLI 3</option><option value="KBLI 4">KBLI 4</option></select><span class="hint">Pilihan sektor KBLI menentukan daftar dataset yang tersedia di langkah 5. Data yang Digunakan.</span></div>
+<div class="field"><label>Tahapan pengembangan</label><select name="tahapan"><option value="">Pilih</option><option>Riset / eksplorasi</option><option>Pengembangan prototipe</option><option>Uji coba / pilot</option><option>Implementasi</option><option>Pengembangan lanjutan</option></select></div>
+<div class="field"><label>Jenis model AI</label><select name="jenis_model"><option value="">Pilih</option><option>Large Language Model (LLM)</option><option>Computer Vision</option><option>Speech / Audio AI</option><option>Predictive Analytics</option><option>Multimodal AI</option><option>Lainnya</option></select></div>
+<div class="field full"><label>Deskripsi proyek dan tujuan *</label><textarea name="deskripsi_proyek" required placeholder="Jelaskan masalah yang ingin diselesaikan, tujuan, dan manfaat proyek"></textarea></div>
+<div class="field full"><label>Rencana penggunaan GPU *</label><textarea name="penggunaan_gpu" required placeholder="Contoh: training, fine-tuning, inference, atau eksperimen model"></textarea></div>
+</div><div class="form-tab-footer"><button type="button" class="btn secondary" data-tab-previous="responsibleSection">← Penanggung Jawab</button><span>Langkah 3 dari 6</span><button type="button" class="btn primary" data-tab-next="gpuNeedsSection">Selanjutnya: Kebutuhan GPU →</button></div></section>
+<section class="panel form-tab-panel" id="gpuNeedsSection" role="tabpanel" aria-labelledby="stepTab4" tabindex="0" hidden>
+<h2>4. Kebutuhan GPU</h2><p class="hint">Pilih penyedia, lalu pilih satu paket GPU yang tersedia. Paket pada prototipe ini merupakan contoh pilihan.</p><div class="grid">
+<fieldset class="field full gpu-choice-group"><legend>Penyedia GPU *</legend><div class="gpu-choice-options">
+<label class="gpu-provider-option"><input type="radio" name="gpu_provider" value="cloudeka" required><span><strong>Cloudeka</strong></span></label>
+<label class="gpu-provider-option"><input type="radio" name="gpu_provider" value="telkom" required><span><strong>Telkom</strong></span></label>
+<label class="gpu-provider-option"><input type="radio" name="gpu_provider" value="biznet" required><span><strong>Biznet</strong></span></label>
+</div></fieldset>
+<fieldset class="field full gpu-choice-group"><legend>Pilih satu paket GPU *</legend><div class="gpu-package-options">
+<label class="gpu-package-option"><input type="radio" name="paket_gpu" value="pkg-starter" data-package-name="Paket Starter" required><span><strong>Paket Starter</strong>1 GPU L40 · 48 GB VRAM · 16 vCPU · 64 GB RAM<small>Maksimal storage 2 TB</small></span></label>
+<label class="gpu-package-option"><input type="radio" name="paket_gpu" value="pkg-standard" data-package-name="Paket Standard" required><span><strong>Paket Standard</strong>1 GPU A100 · 80 GB VRAM · 32 vCPU · 256 GB RAM<small>Maksimal storage 4 TB</small></span></label>
+<label class="gpu-package-option"><input type="radio" name="paket_gpu" value="pkg-pro" data-package-name="Paket Pro" required><span><strong>Paket Pro</strong>2 GPU A100 · 160 GB VRAM · 64 vCPU · 512 GB RAM<small>Maksimal storage 6 TB</small></span></label>
+<label class="gpu-package-option"><input type="radio" name="paket_gpu" value="pkg-enterprise" data-package-name="Paket Enterprise" required><span><strong>Paket Enterprise</strong>4 GPU A100 · 320 GB VRAM · 128 vCPU · 896 GB RAM<small>Maksimal storage 10 TB</small></span></label>
+</div><div id="paketGpuSummary" class="gpu-package-summary" hidden></div></fieldset>
+<div class="field"><label>Durasi penggunaan (bulan)</label><input name="durasi" type="number" min="1" max="12" placeholder="Contoh: 6"></div>
+<div class="field full"><label>Spesifikasi/kebutuhan tambahan</label><textarea name="tambahan_gpu" placeholder="Konektivitas, software, framework, keamanan, SLA, dan kebutuhan khusus lainnya"></textarea></div>
+</div><div class="form-tab-footer"><button type="button" class="btn secondary" data-tab-previous="projectSection">← Proyek AI</button><span>Langkah 4 dari 6</span><button type="button" class="btn primary" data-tab-next="dataNeedsSection">Selanjutnya: Data yang Digunakan →</button></div></section>
+<section class="panel form-tab-panel" id="dataNeedsSection" role="tabpanel" aria-labelledby="stepTab5" tabindex="0" hidden>
+<h2>5. Data yang Digunakan</h2>
+<p class="hint">Pilih dataset aktif sesuai sektor penerapan (KBLI), atau pilih untuk menambahkan data sendiri maupun membuka Katalog Dataset.</p>
+<div id="gpuDataSelectionHost"></div>
+<div class="form-tab-footer"><button type="button" class="btn secondary" data-tab-previous="gpuNeedsSection">← Kebutuhan GPU</button><span>Langkah 5 dari 6</span><button type="button" class="btn primary" data-tab-next="documentsSection">Selanjutnya: Dokumen →</button></div>
+</section>
+<section class="panel form-tab-panel" id="documentsSection" role="tabpanel" aria-labelledby="stepTab6" tabindex="0" hidden>
+<h2>6. Dokumen Pendukung</h2>
+<div id="industryDocs" class="conditional show">
+<h3>Dokumen Industri / Pelaku Usaha</h3>
+<div class="field"><label>Dokumen legalitas usaha (NIB/akta/dokumen setara)</label><input type="file" name="dok_legalitas" accept=".pdf,.jpg,.jpeg,.png"></div>
+</div>
+<div id="govDocs" class="conditional">
+<h3>Dokumen Kementerian / Lembaga</h3>
+<div class="field"><label>Surat penugasan / persetujuan pimpinan unit kerja</label><input type="file" name="dok_penugasan" accept=".pdf,.jpg,.jpeg,.png"></div>
+<div class="field" style="margin-top:12px"><label>Dokumen pendukung program/kegiatan (opsional)</label><input type="file" name="dok_program" accept=".pdf,.jpg,.jpeg,.png"></div>
+</div>
+<div id="individualDocs" class="conditional"><h3>Dokumen Individu / Perorangan</h3><div class="field"><label>CV / portofolio terkait AI *</label><input type="file" name="dok_portofolio" accept=".pdf,.doc,.docx" required></div><div class="field" style="margin-top:12px"><label>Surat pengantar dari afiliasi (opsional)</label><input type="file" name="dok_pengantar_individu" accept=".pdf,.jpg,.jpeg,.png"></div></div>
+<div class="field" style="margin-top:14px"><label>Proposal / ringkasan proyek AI</label><input type="file" name="dok_proyek" accept=".pdf,.doc,.docx,.ppt,.pptx"></div>
+<div class="field" style="margin-top:14px"><label>Dokumen spesifikasi kebutuhan GPU *</label><input type="file" name="dok_spesifikasi" accept=".pdf,.doc,.docx,.xlsx" required></div>
+<div class="notice">Mockup ini merupakan prototipe antarmuka. Pengiriman data dan unggahan dokumen belum terhubung ke server. Daftar provinsi dan kabupaten/kota memerlukan internet saat pertama kali dimuat; data yang berhasil dimuat akan disimpan sementara di browser.</div>
+<fieldset class="field full" style="border:0;padding:0;margin:14px 0 0">
+<legend style="font-size:13px;font-weight:700;color:#33465c;margin-bottom:8px">Pernyataan penggunaan data</legend>
+<label style="display:flex;gap:9px;align-items:flex-start;font-weight:400"><input type="checkbox" name="jenis_data[]" value="publik" style="width:auto;margin-top:4px"> Saya menyatakan bahwa dalam melakukan komputasi data yang digunakan merupakan data publik.</label>
+<label style="display:flex;gap:9px;align-items:flex-start;font-weight:400"><input type="checkbox" name="jenis_data[]" value="sensitif_dimasking" style="width:auto;margin-top:4px"> Saya menyatakan bahwa dalam melakukan komputasi data yang digunakan merupakan data sensitif yang telah di-masking.</label>
+</fieldset>
+<label style="display:flex;gap:9px;align-items:flex-start;font-weight:400"><input type="checkbox" required style="width:auto;margin-top:4px"> Saya menyatakan bahwa data yang disampaikan benar dan dapat dipertanggungjawabkan.</label>
+<div class="actions"><button type="button" class="btn secondary" data-tab-previous="dataNeedsSection">← Data yang Digunakan</button><div class="form-actions-right"><button type="reset" class="btn secondary">Reset formulir</button><button type="submit" class="btn primary">Periksa kelengkapan</button></div></div>
+<div id="success" class="success" role="status">Pemeriksaan formulir berhasil. Ini masih berupa simulasi; data belum dikirim atau disimpan ke server.</div>
+<div id="submitAfterCheckBox" class="actions" style="display:none;margin-top:12px;justify-content:flex-end"><button type="button" id="submitGpuApplicationBtn" class="btn primary">Submit</button></div>
+<div id="submitSuccessNotice" class="success" role="status"></div>
+</section>
+</form>
+</section>
+<section class="content-view" id="reviewView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="dashboard">Penggunaan GPU</button> <span aria-hidden="true">/</span> Hasil Review</div><h1>Hasil Review</h1><p>Pantau hasil peninjauan pengajuan penggunaan GPU Anda.</p></div></div>
+<div class="page-title-row"><h2>Daftar Pengajuan</h2><span id="reviewCountLabel" class="hint">2 pengajuan</span></div>
+<div id="userReviewList" class="review-list" aria-label="Daftar hasil review pengajuan penggunaan GPU">
+<article class="review-item">
+<div class="review-info"><h2>Pengajuan Penggunaan GPU #002</h2><p id="application002UserMessage">Pengajuan sedang ditinjau oleh tim.</p><div id="application002UserDatasets" class="review-dataset-box"><strong>Dataset yang digunakan:</strong><ul class="review-dataset-list"><li class="review-dataset-item">DS-KOM-002 — Ringkasan Kunjungan Layanan Kesehatan Primer Teranonimisasi <span class="review-dataset-meta">(KBLI 2)</span></li></ul></div><div id="application002UserNote" class="reviewer-note" hidden><strong>Catatan perbaikan</strong><p id="application002UserNoteText"></p></div></div>
+<div class="review-status"><span id="application002UserStatus" class="pill status-processing">Dalam proses pengajuan</span><div id="application002RunActions" class="review-actions review-actions-stack" hidden><button type="button" class="btn primary review-action" data-view="portal" data-application-id="002">Masuk ke platform komputasi</button><button type="button" class="btn secondary review-action" id="openReportDialog">Selesai Gunakan GPU</button></div></div>
+</article>
+<article class="review-item">
+<div class="review-info"><h2>Pengajuan Penggunaan GPU #003</h2><p id="application003UserMessage">Pengajuan sedang ditinjau oleh tim.</p><div id="application003UserDatasets" class="review-dataset-box"><strong>Dataset yang digunakan:</strong><ul class="review-dataset-list"><li class="review-dataset-item">DS-KOM-008 — Surveilans Gizi Anak, Imunisasi &amp; Kapasitas Faskes Rujukan <span class="review-dataset-meta">(KBLI 2)</span></li></ul></div><div id="application003UserNote" class="reviewer-note" hidden><strong>Catatan perbaikan</strong><p id="application003UserNoteText"></p></div></div>
+<div class="review-status"><span id="application003UserStatus" class="pill status-processing">Dalam proses pengajuan</span><div id="application003RunActions" class="review-actions review-actions-stack" hidden><button type="button" class="btn primary review-action" data-view="portal" data-application-id="003">Masuk ke platform komputasi</button><button type="button" class="btn secondary review-action" id="openReportDialog003">Selesai Gunakan GPU</button></div></div>
+</article>
+</div>
+</section>
+<section class="content-view" id="historyView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="dashboard">Penggunaan GPU</button> <span aria-hidden="true">/</span> Riwayat</div><h1>History Penggunaan GPU</h1><p>Daftar riwayat pengajuan dan status penggunaan GPU Anda.</p></div></div>
+<div class="history-survey-prompt"><a class="btn primary" href="GPU%20Sharing%20_%20Survei%20Kepuasan%20Pengguna.html?mode=final" target="_blank" rel="noopener">Isi Survei Akhir</a><p>Survei akhir dapat diisi jika pengguna sudah menggunakan GPU selama 6 bulan atau ketika penggunaan GPU telah mencapai 196 GPU Hours atau lebih.</p></div>
+<div class="page-title-row"><h2>Riwayat Pengajuan</h2><span class="hint">3 pengajuan</span></div>
+<div class="review-list" aria-label="Riwayat pengajuan penggunaan GPU">
+<article class="review-item">
+<div class="review-info"><h2>Pengajuan Penggunaan GPU #001</h2><p>Hasil penggunaan telah selesai.</p></div>
+<div class="review-status"><span class="pill status-complete">Penggunaan telah selesai</span><span class="report-upload"><span aria-hidden="true">▤</span> Laporan penggunaan sudah diunggah</span><div class="review-actions"><button type="button" class="btn secondary review-action">Ajukan ke Katalog Use Case</button><button type="button" class="btn primary review-action">Ajukan ke Assessment Toolkit</button></div></div>
+</article>
+<article class="review-item">
+<div class="review-info"><h2>Pengajuan Penggunaan GPU #002</h2><p id="application002HistoryMessage">Pengajuan sedang ditinjau oleh tim.</p><div id="application002HistoryNote" class="reviewer-note" hidden><strong>Catatan perbaikan</strong><p id="application002HistoryNoteText"></p></div></div>
+<div class="review-status"><span id="application002HistoryStatus" class="pill status-processing">Dalam proses pengajuan</span></div>
+</article>
+<article class="review-item">
+<div class="review-info"><h2>Pengajuan Penggunaan GPU #003</h2><p id="application003HistoryMessage">Pengajuan sedang ditinjau oleh tim.</p><div id="application003HistoryNote" class="reviewer-note" hidden><strong>Catatan perbaikan</strong><p id="application003HistoryNoteText"></p></div></div>
+<div class="review-status"><span id="application003HistoryStatus" class="pill status-processing">Dalam proses pengajuan</span></div>
+</article>
+</div>
+</section>
+<section class="content-view" id="ethicsAssessmentView" hidden>
+<div class="page-heading"><div><div class="eyebrow">Penggunaan GPU / Reservasi</div><h1>Self-Assessment Etika AI</h1><p>Lengkapi penilaian mandiri singkat sebelum melanjutkan ke lingkungan GPU.</p></div></div>
+<div class="assessment-tabs" role="tablist" aria-label="Tahap self-assessment">
+<button type="button" class="assessment-tab active" role="tab" aria-selected="true" data-assessment-tab="ethicsAssessment">Self-Assessment Etika AI</button>
+<button type="button" class="assessment-tab" role="tab" aria-selected="false" data-assessment-tab="dataComplianceReview" hidden>Self Assessment Penggunaan dan Pengolahan Data</button>
+</div>
+<div class="notice">Reservasi berhasil diajukan. Tinjau aspek etika berikut untuk mengidentifikasi hal yang sudah dipenuhi maupun yang perlu ditindaklanjuti.</div>
+<form id="ethicsAssessmentForm" class="ethics-assessment-form">
+<fieldset class="catalog-choice ethics-assessment-question"><legend>1. Inklusivitas</legend><p>Apakah kebutuhan dan perspektif kelompok yang beragam telah dipertimbangkan dalam perancangan, pengujian, dan evaluasi sistem AI?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsInclusivity" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsInclusivity" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsInclusivity" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsInclusivity" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>2. Kemanusiaan</legend><p>Apakah penggunaan AI menghormati martabat, hak, dan kendali manusia serta menyediakan pengawasan manusia yang memadai?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsHumanity" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsHumanity" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsHumanity" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsHumanity" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>3. Keamanan</legend><p>Apakah risiko keamanan, kesalahan, dan penyalahgunaan AI telah diuji, dikurangi, dan dipantau sepanjang siklus penggunaannya?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsSecurity" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsSecurity" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsSecurity" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsSecurity" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>4. Aksesibilitas</legend><p>Apakah sistem dan hasil AI dapat diakses serta digunakan oleh penyandang disabilitas dan pengguna dengan beragam kebutuhan?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsAccessibility" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsAccessibility" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsAccessibility" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsAccessibility" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>5. Transparansi</legend><p>Apakah pengguna diberi informasi yang jelas tentang penggunaan AI, cara kerja, sumber data, keterbatasan, dan hasil sistem?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsTransparency" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsTransparency" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsTransparency" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsTransparency" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>6. Kredibilitas dan Akuntabilitas</legend><p>Apakah keandalan hasil AI diuji dan penanggung jawab untuk pemantauan, koreksi, serta penanganan dampak telah ditetapkan?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsCredibilityAccountability" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsCredibilityAccountability" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsCredibilityAccountability" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsCredibilityAccountability" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>7. Pelindungan Data Pribadi</legend><p>Apakah data pribadi diproses secara sah, terbatas sesuai tujuan, dijaga keamanannya, dan dilindungi hak-hak subjek data?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsPersonalDataProtection" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsPersonalDataProtection" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsPersonalDataProtection" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsPersonalDataProtection" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>8. Pembangunan dan Lingkungan Berkelanjutan</legend><p>Apakah dampak sosial dan lingkungan, termasuk penggunaan energi dan sumber daya, telah dinilai dan diupayakan untuk diminimalkan?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsSustainability" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsSustainability" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsSustainability" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsSustainability" value="not-applicable">Tidak relevan</label></div></fieldset>
+<fieldset class="catalog-choice ethics-assessment-question"><legend>9. Kekayaan Intelektual</legend><p>Apakah hak kekayaan intelektual, lisensi, atribusi, dan izin penggunaan data maupun konten telah diperiksa dan dipatuhi?</p><div class="ethics-assessment-options"><label><input type="radio" name="ethicsIntellectualProperty" value="done" required>Sudah diterapkan</label><label><input type="radio" name="ethicsIntellectualProperty" value="in-progress">Sedang disiapkan</label><label><input type="radio" name="ethicsIntellectualProperty" value="not-done">Belum diterapkan</label><label><input type="radio" name="ethicsIntellectualProperty" value="not-applicable">Tidak relevan</label></div></fieldset>
+<div class="field"><label for="ethicsMitigation">Risiko utama dan rencana mitigasi (opsional)</label><textarea id="ethicsMitigation" name="ethicsMitigation" maxlength="1000" placeholder="Tuliskan risiko yang perlu ditindaklanjuti dan langkah mitigasinya..."></textarea></div>
+<p class="hint">Self-assessment ini merupakan panduan refleksi awal. Jawaban tidak dikirim ke server pada prototipe ini.</p>
+<div class="actions"><button type="submit" class="btn primary">Selesaikan Self-Assessment</button></div>
+</form>
+</section>
+<section class="content-view" id="dataComplianceReviewView" hidden>
+<div class="page-heading"><div><div class="eyebrow">Penggunaan GPU / Reservasi</div><h1>Self Assessment Penggunaan dan Pengolahan Data</h1><p>Nilai kategori risiko AI dan tinjau kontrol keamanan data serta proses pengolahannya sebelum melanjutkan.</p></div></div>
+<div class="assessment-tabs" role="tablist" aria-label="Tahap self-assessment">
+<button type="button" class="assessment-tab" role="tab" aria-selected="false" data-assessment-tab="ethicsAssessment">Self-Assessment Etika AI</button>
+<button type="button" class="assessment-tab active" role="tab" aria-selected="true" data-assessment-tab="dataComplianceReview">Self Assessment Penggunaan dan Pengolahan Data</button>
+</div>
+<iframe id="dataComplianceFrame" class="gpu-portal-frame" src="form_survei_kesesuaian_data_owaps.html" title="Self Assessment Penggunaan dan Pengolahan Data"></iframe>
+<div class="assessment-back"><button type="button" id="backToEthicsAssessment" class="btn secondary">← Kembali ke Self-Assessment Etika AI</button></div>
+</section>
+<section class="content-view" id="notebookView" hidden>
+<div class="jp-shell" aria-label="Workspace JupyterLab">
+<div class="jp-menu-bar"><span class="jp-logo" aria-hidden="true">J</span><nav aria-label="Menu JupyterLab"><button type="button">File</button><button type="button">Edit</button><button type="button">View</button><button type="button">Run</button><button type="button">Kernel</button><button type="button">Tabs</button><button type="button">Settings</button><button type="button">Help</button></nav><button class="jp-settings" type="button" aria-label="Pengaturan">⚙</button></div>
+<div class="jp-workspace">
+<aside class="jp-activity-bar" aria-label="Aktivitas">
+<button type="button" class="active" aria-label="File browser">▰</button><button type="button" aria-label="Running terminals and kernels">●</button><button type="button" aria-label="Table of contents">☷</button><button type="button" aria-label="Extensions">▧</button>
+</aside>
+<aside class="jp-file-browser" aria-label="File browser">
+<div class="jp-file-toolbar"><button type="button" aria-label="Folder">📁</button><button type="button" aria-label="New launcher">＋</button><button type="button" aria-label="New folder">▣</button><button type="button" aria-label="Upload files">↑</button><button type="button" aria-label="Refresh">↻</button><button type="button" aria-label="Filter">▽</button></div>
+<div class="jp-file-path"><span aria-hidden="true">📁</span> / notebooks /</div>
+<div class="jp-file-columns"><span>Name</span><span>Modified</span></div>
+<div class="jp-file-list">
+<button type="button" class="active" data-jp-open-notebook><span class="jp-file-icon">▣</span><span>GPU_Health_Risk_Model.ipynb</span><time>now</time></button>
+<button type="button" data-jp-open-notebook><span class="jp-file-icon">▣</span><span>Intro.ipynb</span><time>18h ago</time></button>
+<button type="button" data-jp-open-notebook><span class="jp-file-icon">▣</span><span>Lorenz.ipynb</span><time>18h ago</time></button>
+<button type="button" data-jp-open-notebook><span class="jp-file-icon">▣</span><span>Mandelbrot.ipynb</span><time>18h ago</time></button>
+<button type="button" data-jp-open-notebook><span class="jp-file-icon">▣</span><span>r.ipynb</span><time>18h ago</time></button>
+<button type="button" data-jp-open-notebook><span class="jp-file-icon">▣</span><span>sqlite.ipynb</span><time>18h ago</time></button>
+</div>
+<div class="jp-file-browser-footer"><span>1</span><span>▣</span><span>4</span><span>⚙</span></div>
+</aside>
+<main class="jp-main">
+<div class="jp-tabs" role="tablist" aria-label="Jupyter tabs"><button type="button" class="jp-tab" role="tab" aria-selected="false" aria-controls="jpNotebookPane" data-jp-tab="jpNotebookPane"><span class="jp-tab-title">GPU_Health_Risk_Model.ipynb</span><span aria-hidden="true">×</span></button><button type="button" class="jp-tab active" role="tab" aria-selected="true" aria-controls="jpLauncherPane" data-jp-tab="jpLauncherPane"><span aria-hidden="true">↗</span><span class="jp-tab-title">Launcher</span><span aria-hidden="true">×</span></button><button type="button" class="jp-new-tab" aria-label="New tab">＋</button></div>
+<div class="jp-pane jp-launcher-pane" id="jpLauncherPane" role="tabpanel">
+<div class="jp-launcher-content">
+<div class="jp-breadcrumb">notebooks</div>
+<section class="jp-launcher-section"><h2><span class="jp-section-icon notebook-icon">▣</span>Notebook</h2><div class="jp-launcher-cards">
+<button class="jp-launcher-card" type="button" data-launcher-name="Python (Pyodide)"><span class="jp-kernel-logo logo-pyodide">PY<small>WA</small></span><span>Python (Pyodide)</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="C++23"><span class="jp-kernel-logo logo-cpp">C<small>++</small></span><span>C++23</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="C23"><span class="jp-kernel-logo logo-c">C</span><span>C23</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Fortran"><span class="jp-kernel-logo logo-fortran">F</span><span>Fortran</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Python 3.13 (XPython)"><span class="jp-kernel-logo logo-python"><i></i><b></b></span><span>Python 3.13<br>(XPython)</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="R 4.5.3 (xr)"><span class="jp-kernel-logo logo-r">R</span><span>R 4.5.3 (xr)</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="SQLite (xsqlite)"><span class="jp-kernel-logo logo-sqlite">▰</span><span>SQLite (xsqlite)</span></button>
+</div></section>
+<section class="jp-launcher-section"><h2><span class="jp-section-icon console-icon">›_</span>Console</h2><div class="jp-launcher-cards">
+<button class="jp-launcher-card" type="button" data-launcher-name="Python (Pyodide) console"><span class="jp-kernel-logo logo-pyodide">PY<small>WA</small></span><span>Python (Pyodide)</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="C++23 console"><span class="jp-kernel-logo logo-cpp">C<small>++</small></span><span>C++23</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="C23 console"><span class="jp-kernel-logo logo-c">C</span><span>C23</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Fortran console"><span class="jp-kernel-logo logo-fortran">F</span><span>Fortran</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Python 3.13 (XPython) console"><span class="jp-kernel-logo logo-python"><i></i><b></b></span><span>Python 3.13<br>(XPython)</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="R 4.5.3 (xr) console"><span class="jp-kernel-logo logo-r">R</span><span>R 4.5.3 (xr)</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="SQLite (xsqlite) console"><span class="jp-kernel-logo logo-sqlite">▰</span><span>SQLite (xsqlite)</span></button>
+</div></section>
+<section class="jp-launcher-section"><h2><span class="jp-section-icon other-icon">$_</span>Other</h2><div class="jp-launcher-cards">
+<button class="jp-launcher-card" type="button" data-launcher-name="Terminal"><span class="jp-kernel-logo logo-terminal">$_</span><span>Terminal</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Text File"><span class="jp-kernel-logo logo-text">☰</span><span>Text File</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Markdown File"><span class="jp-kernel-logo logo-markdown">M</span><span>Markdown File</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Python File"><span class="jp-kernel-logo logo-python"><i></i><b></b></span><span>Python File</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="R File"><span class="jp-kernel-logo logo-r">R</span><span>R File</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Chat"><span class="jp-kernel-logo logo-other">▢</span><span>Chat</span></button>
+<button class="jp-launcher-card" type="button" data-launcher-name="Show Contextual Help"><span class="jp-kernel-logo logo-other">▤</span><span>Show Contextual<br>Help</span></button>
+</div></section>
+<p id="jpLauncherStatus" class="jp-launcher-status" role="status">Pilih kernel atau file untuk memulai.</p>
+</div></div>
+<div class="jp-pane jp-notebook-pane" id="jpNotebookPane" role="tabpanel" hidden>
+<div class="notebook-frame" aria-label="Pratinjau antarmuka Jupyter Notebook">
+<div class="notebook-header"><span class="notebook-mark" aria-hidden="true">J</span><div class="notebook-title-group"><span class="notebook-brand">Jupyter Notebook</span><span class="notebook-file">GPU_Health_Risk_Model.ipynb</span></div><span class="notebook-trusted">Trusted</span><span class="notebook-kernel"><span class="kernel-dot"></span> Python 3 (ipykernel)</span></div>
+<div class="notebook-menu" aria-label="Menu notebook"><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Cell</span><span>Kernel</span><span>Widgets</span><span>Help</span></div>
+<div class="notebook-toolbar" aria-label="Toolbar notebook"><button class="notebook-tool" type="button" disabled title="Save notebook">Save</button><button class="notebook-tool" type="button" disabled title="Insert cell">＋</button><button class="notebook-tool" type="button" disabled title="Cut cell">Cut</button><button class="notebook-tool" type="button" disabled title="Copy cell">Copy</button><button class="notebook-tool" type="button" disabled title="Paste cell">Paste</button><button class="notebook-tool" type="button" disabled title="Run cell">▶ Run</button><button class="notebook-tool" type="button" disabled title="Interrupt kernel">■</button><button class="notebook-tool" type="button" disabled title="Restart kernel">↻</button><select class="notebook-cell-type" disabled aria-label="Jenis sel"><option>Code</option><option>Markdown</option></select></div>
+<div class="notebook-kernel-notice" role="status">Notebook demo: kernel Python belum terhubung. Sel kode dan metrik berikut merupakan contoh sintetis, bukan hasil klinis.</div>
+<div class="notebook-body">
+<div id="notebookGpuDatasets" class="dataset-options"></div>
+<div class="notebook-cell"><div class="notebook-prompt"></div><div class="notebook-markdown"><h2>Model Prediksi Risiko Diabetes</h2><p>Eksperimen klasifikasi menggunakan data sintetis untuk mempelajari alur pemodelan kesehatan. Data ini bukan data pasien dan tidak ditujukan untuk diagnosis.</p></div></div>
+<div class="notebook-cell"><div class="notebook-prompt">In&nbsp;[ ]:</div><div><pre class="notebook-code"><code>import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(42)
+jumlah_sampel = 1200
+
+# Seluruh nilai di bawah dibuat secara sintetis untuk demo.
+data = pd.DataFrame({
+    "usia": rng.integers(18, 80, jumlah_sampel),
+    "bmi": rng.normal(27, 5, jumlah_sampel).round(1),
+    "glukosa": rng.normal(110, 25, jumlah_sampel).round(1),
+})
+
+skor_risiko = (
+    (data["bmi"] &gt; 30).astype(int)
+    + (data["glukosa"] &gt; 140).astype(int)
+    + (data["usia"] &gt; 55).astype(int)
+)
+data["label_risiko"] = (skor_risiko &gt;= 2).astype(int)
+data.head()</code></pre><div class="notebook-output">Preview data sintetis: 1.200 baris × 4 kolom</div></div></div>
+<div class="notebook-cell"><div class="notebook-prompt">In&nbsp;[ ]:</div><div><pre class="notebook-code"><code>from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+
+fitur = data[["usia", "bmi", "glukosa"]]
+target = data["label_risiko"]
+x_train, x_test, y_train, y_test = train_test_split(
+    fitur, target, test_size=0.2, random_state=42
+)
+
+model = RandomForestClassifier(n_estimators=100, random_state=42)
+model.fit(x_train, y_train)
+prediksi = model.predict(x_test)
+print(classification_report(y_test, prediksi))</code></pre><div class="notebook-output">Output model akan muncul setelah kernel Python tersambung.</div></div></div>
+</div>
+<div class="notebook-status"><span>Python 3 (ipykernel)</span><span>Kernel tidak terhubung</span><span>Line 1, Column 1</span></div>
+</div>
+<button type="button" class="btn secondary notebook-back" data-view="review">← Kembali ke Hasil Review</button>
+</div>
+</main>
+</div>
+</div>
+</section>
+<section class="content-view" id="portalView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="dashboard">Penggunaan GPU</button> <span aria-hidden="true">/</span> Platform Komputasi</div><h1>Portal Fasilitasi GPU</h1><p>Kelola reservasi dan pantau ketersediaan GPU Anda.</p></div></div>
+<iframe id="gpuPortalFrame" class="gpu-portal-frame" src="portal_gpu_komdigi_responsive%20(2).html" title="Portal Fasilitasi GPU Komdigi"></iframe>
+<button type="button" class="btn secondary notebook-back" data-view="review">← Kembali ke Hasil Review</button>
+</section>
+<section class="content-view" id="portalAdminView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="adminDashboard">Admin</button> <span aria-hidden="true">/</span> Portal GPU</div><h1>Dashboard Admin GPU</h1><p>Pantau kapasitas dan reservasi seluruh pengguna.</p></div></div>
+<iframe class="gpu-portal-frame" src="portal_gpu_komdigi_responsive%20(2).html?view=admin" title="Dashboard Admin Portal GPU"></iframe>
+</section>
+<section class="content-view" id="catalogView" hidden>
+<iframe id="dataCatalogFrame" class="catalog-frame" src="data_sandbox.html?embedded=1" title="Katalog Data Sandbox"></iframe>
+</section>
+<section class="content-view" id="reviewerApplicationsView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="reviewerApplications">Reviewer</button> <span aria-hidden="true">/</span> Penggunaan GPU</div><h1>Review Pengajuan</h1><p>Tinjau pengajuan penggunaan GPU dan sampaikan keputusan kepada pemohon.</p></div></div>
+<div class="page-title-row"><h2>Pengajuan Penggunaan GPU</h2><span id="reviewerQueueCount" class="hint">1 pengajuan menunggu review</span></div>
+<article class="reviewer-application" data-reviewer-application="001">
+<div class="reviewer-application-heading"><div><span class="eyebrow">Review selesai</span><h2>Pengajuan Penggunaan GPU #001</h2><p>Pengajuan dari Pengguna Sandbox</p></div><span class="pill status-complete">Sudah disetujui</span></div>
+<p class="reviewer-application-message">Pengajuan telah disetujui dan penggunaan GPU telah selesai.</p>
+<div class="reviewer-card-tools"><button type="button" class="btn secondary" data-view-proposal="001">Lihat Proposal</button></div>
+</article>
+<article class="reviewer-application" data-reviewer-application="002">
+<div class="reviewer-application-heading"><div><span class="eyebrow" data-reviewer-eyebrow>Review selesai</span><h2>Pengajuan Penggunaan GPU #002</h2><p>Pengajuan dari Pengguna Sandbox</p></div><span class="pill status-complete" data-reviewer-status>Sudah disetujui</span></div>
+<p class="reviewer-application-message" data-reviewer-message>Periksa kelengkapan dan kesesuaian kebutuhan komputasi sebelum memberikan keputusan.</p>
+<div class="reviewer-card-tools"><button type="button" class="btn secondary" data-view-proposal="002">Lihat Proposal</button></div>
+<div class="reviewer-actions" data-reviewer-actions><button type="button" class="btn primary" data-review-accept>Terima Pengajuan</button><button type="button" class="btn danger" data-review-reject>Tolak Pengajuan</button></div>
+<form class="reviewer-rejection-form" data-reviewer-rejection-form hidden>
+<label>Catatan perbaikan untuk pemohon *<textarea data-reviewer-note required maxlength="1000" placeholder="Jelaskan bagian yang perlu diperbaiki agar pemohon dapat menindaklanjuti."></textarea></label>
+<div class="reviewer-form-actions"><button type="button" class="btn secondary" data-review-cancel>Batal</button><button type="submit" class="btn danger">Kirim penolakan</button></div>
+</form>
+<div class="reviewer-note" data-reviewer-decision-note hidden></div>
+</article>
+<article class="reviewer-application" data-reviewer-application="003">
+<div class="reviewer-application-heading"><div><span class="eyebrow" data-reviewer-eyebrow>Menunggu review</span><h2>Pengajuan Penggunaan GPU #003</h2><p>Pengajuan dari Pengguna Sandbox</p></div><span class="pill status-processing" data-reviewer-status>Menunggu review</span></div>
+<p class="reviewer-application-message" data-reviewer-message>Periksa kelengkapan dan kesesuaian kebutuhan komputasi sebelum memberikan keputusan.</p>
+<div class="reviewer-card-tools"><button type="button" class="btn secondary" data-view-proposal="003">Lihat Proposal</button></div>
+<div class="reviewer-actions" data-reviewer-actions><button type="button" class="btn primary" data-review-accept>Terima Pengajuan</button><button type="button" class="btn danger" data-review-reject>Tolak Pengajuan</button></div>
+<form class="reviewer-rejection-form" data-reviewer-rejection-form hidden>
+<label>Catatan perbaikan untuk pemohon *<textarea data-reviewer-note required maxlength="1000" placeholder="Jelaskan bagian yang perlu diperbaiki agar pemohon dapat menindaklanjuti."></textarea></label>
+<div class="reviewer-form-actions"><button type="button" class="btn secondary" data-review-cancel>Batal</button><button type="submit" class="btn danger">Kirim penolakan</button></div>
+</form>
+<div class="reviewer-note" data-reviewer-decision-note hidden></div>
+</article>
+<p class="admin-page-note">Keputusan dan catatan review hanya tersimpan sementara di browser dan belum dikirim ke server.</p>
+</section>
+<section class="content-view" id="validatorApplicationsView" hidden>
+<div class="page-heading"><div><div class="eyebrow">Validator / Penggunaan GPU</div><h1>Validasi Pengajuan GPU</h1><p>Tinjau, setujui, atau tolak pengajuan yang telah disetujui Reviewer sebelum akses GPU diberikan.</p></div></div>
+<div class="page-title-row"><h2>Antrean Validasi</h2><span id="validatorQueueCount" class="hint">1 pengajuan menunggu validasi</span></div>
+<article class="reviewer-application" data-validator-application="002" hidden>
+<div class="reviewer-application-heading"><div><span class="eyebrow" data-validator-eyebrow>Menunggu validasi</span><h2>Pengajuan Penggunaan GPU #002</h2><p>Pengajuan dari Pengguna Sandbox · Telah disetujui Reviewer</p></div><span class="pill status-processing" data-validator-status>Menunggu validasi</span></div>
+<p class="reviewer-application-message" data-validator-message>Periksa pengajuan yang telah disetujui Reviewer sebelum memberikan persetujuan akhir penggunaan GPU.</p>
+<div class="reviewer-card-tools"><button type="button" class="btn secondary" data-view-proposal="002">Lihat Proposal</button></div>
+</article>
+<article class="reviewer-application" data-validator-application="003" hidden>
+<div class="reviewer-application-heading"><div><span class="eyebrow" data-validator-eyebrow>Menunggu validasi</span><h2>Pengajuan Penggunaan GPU #003</h2><p>Pengajuan dari Pengguna Sandbox · Telah disetujui Reviewer</p></div><span class="pill status-processing" data-validator-status>Menunggu validasi</span></div>
+<p class="reviewer-application-message" data-validator-message>Periksa pengajuan yang telah disetujui Reviewer sebelum memberikan persetujuan akhir penggunaan GPU.</p>
+<div class="reviewer-card-tools"><button type="button" class="btn secondary" data-view-proposal="003">Lihat Proposal</button></div>
+</article>
+<p class="admin-page-note">Validator hanya dapat memutuskan pengajuan setelah Reviewer memberikan persetujuan. Status simulasi tersimpan sementara di browser.</p>
+</section>
+<section class="content-view" id="adminDashboardView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="adminDashboard">AI Eng Sandbox</button> <span aria-hidden="true">/</span> Admin</div><h1>Dashboard Admin</h1><p>Kelola laporan penggunaan GPU, akun pengguna, dan resource komputasi.</p></div></div>
+<div class="dashboard-intro"><div><div class="eyebrow">Ruang kerja administrator</div><h2>Selamat datang, Admin</h2><p>Pilih modul untuk mengelola layanan AI Eng Sandbox.</p></div><div class="dashboard-badge">Akun Admin</div></div>
+<div class="section-title">Modul Administrasi</div>
+<div class="dashboard-cards">
+<button type="button" class="dashboard-card" data-view="adminReports"><span class="card-icon">▤</span><h3>Laporan Penggunaan GPU</h3><p>Tinjau status dan laporan penggunaan GPU.</p><span class="card-link">Buka modul <span aria-hidden="true">→</span></span></button>
+<button type="button" class="dashboard-card" data-view="adminUsers"><span class="card-icon">♙</span><h3>Manajemen User</h3><p>Lihat dan kelola akun yang menggunakan sistem.</p><span class="card-link">Buka modul <span aria-hidden="true">→</span></span></button>
+<button type="button" class="dashboard-card" data-view="adminResources"><span class="card-icon">▣</span><h3>Manajemen Resource</h3><p>Pantau resource komputasi yang tersedia.</p><span class="card-link">Buka modul <span aria-hidden="true">→</span></span></button>
+</div>
+<p class="admin-page-note">Data pada modul admin ini masih berupa contoh tampilan dan belum tersambung ke backend.</p>
+</section>
+<section class="content-view" id="adminReportsView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="adminDashboard">Admin</button> <span aria-hidden="true">/</span> Laporan</div><h1>Laporan Penggunaan GPU</h1><p>Pantau status laporan dari pengajuan penggunaan GPU.</p></div></div>
+<div class="admin-table-wrap"><table class="admin-table report-table"><thead><tr><th>Pengajuan</th><th>Pemohon</th><th>Status penggunaan</th><th>Status laporan</th><th>Lihat laporan</th></tr></thead><tbody>
+<tr><td>#001</td><td>Pengguna Sandbox</td><td><span class="pill status-complete">Selesai</span></td><td>Laporan diterima</td><td><button type="button" class="btn secondary report-view-button" data-report-id="sample-001">Lihat PDF</button></td></tr>
+<tr><td>#002</td><td>Pengguna Sandbox</td><td><span id="adminReport002UsageStatus" class="pill status-running">Ajukan reservasi</span></td><td><span id="adminReport002Status" class="pill status-processing">Menunggu laporan</span></td><td><button id="viewReport002" type="button" class="btn secondary report-view-button" disabled>Lihat PDF</button></td></tr>
+<tr><td>#003</td><td>Pengguna Sandbox</td><td><span class="pill status-processing">Dalam proses</span></td><td>Belum tersedia</td><td>—</td></tr>
+</tbody></table></div>
+<p class="admin-page-note">Pratinjau #001 adalah contoh simulasi. Berkas yang diunggah untuk #002 hanya tersedia selama sesi browser ini dan tidak disimpan ke server.</p>
+</section>
+<section class="content-view" id="adminUsersView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="adminDashboard">Admin</button> <span aria-hidden="true">/</span> Pengguna</div><h1>Manajemen User</h1><p>Tambah, lihat, ubah, dan hapus akun pengguna sistem.</p></div></div>
+<div class="user-management-toolbar"><div><h2>Daftar User</h2><p id="managedUserCount" class="hint">2 user</p></div><button type="button" class="btn primary" id="openUserDialog">＋ Tambah User</button></div>
+<div class="admin-table-wrap"><table class="admin-table user-table"><thead><tr><th>Nama akun</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="managedUsersBody"></tbody></table></div>
+<p class="admin-page-note">Perubahan CRUD tersimpan sementara di halaman ini dan belum tersambung ke backend.</p>
+</section>
+<section class="content-view" id="adminResourcesView" hidden>
+<div class="page-heading"><div><div class="eyebrow"><button type="button" class="eyebrow-link" data-view="adminDashboard">Admin</button> <span aria-hidden="true">/</span> Resource</div><h1>Manajemen Resource</h1><p>Dashboard monitoring node, partisi, job, dan kapasitas GPU.</p></div></div>
+<div class="slurm-cluster-bar"><div><span class="cluster-online-dot"></span><strong>ai-gpu-cluster</strong><span class="cluster-mode">SLURM-style monitoring</span></div><span class="cluster-demo-label">DATA SIMULASI</span></div>
+<div class="slurm-summary-grid">
+<article class="slurm-summary-card"><span class="slurm-summary-label">Node aktif</span><strong>3 <small>/ 3</small></strong><span class="slurm-summary-foot">Semua node merespons</span></article>
+<article class="slurm-summary-card"><span class="slurm-summary-label">GPU teralokasi</span><strong>5 <small>/ 12</small></strong><span class="slurm-summary-foot">Di seluruh partisi aktif</span></article>
+<article class="slurm-summary-card"><span class="slurm-summary-label">Job berjalan</span><strong>2</strong><span class="slurm-summary-foot">1 job menunggu antrean</span></article>
+<article class="slurm-summary-card"><span class="slurm-summary-label">Partisi aktif</span><strong>2</strong><span class="slurm-summary-foot">gpu-a100 · gpu-l40</span></article>
+</div>
+<div class="slurm-monitor-grid">
+<section class="slurm-panel">
+<div class="slurm-panel-heading"><h2>GPU utilization</h2><span>By partition</span></div>
+<div class="utilization-row"><div class="utilization-heading"><strong>gpu-a100</strong><span>3 / 8 GPU · 38%</span></div><div class="utilization-track"><span style="width:38%"></span></div></div>
+<div class="utilization-row"><div class="utilization-heading"><strong>gpu-l40</strong><span>2 / 4 GPU · 50%</span></div><div class="utilization-track"><span style="width:50%"></span></div></div>
+<div class="utilization-legend"><span><i class="legend-used"></i>Allocated</span><span><i class="legend-free"></i>Available</span></div>
+</section>
+<section class="slurm-panel">
+<div class="slurm-panel-heading"><h2>Partitions</h2><span>2 active</span></div>
+<div class="partition-row"><div><strong>gpu-a100</strong><small>2 nodes · 8 GPU</small></div><span class="pill status-complete">UP</span></div>
+<div class="partition-row"><div><strong>gpu-l40</strong><small>1 node · 4 GPU</small></div><span class="pill status-complete">UP</span></div>
+</section>
+</div>
+<div class="slurm-section-heading"><h2>Job queue <span>(squeue)</span></h2><small>3 job terdaftar</small></div>
+<div class="admin-table-wrap"><table class="admin-table slurm-table"><thead><tr><th>JOBID</th><th>PARTITION</th><th>NAME</th><th>USER</th><th>ST</th><th>NODES</th><th>GRES</th><th>TIME</th></tr></thead><tbody>
+<tr><td>5012</td><td>gpu-a100</td><td>health-risk-model</td><td>pengguna</td><td><span class="pill status-running">RUNNING</span></td><td>1</td><td>gpu:3</td><td>01:24:08</td></tr>
+<tr><td>5013</td><td>gpu-l40</td><td>inference-test</td><td>pengguna</td><td><span class="pill status-running">RUNNING</span></td><td>1</td><td>gpu:2</td><td>00:32:10</td></tr>
+<tr><td>5014</td><td>gpu-a100</td><td>vision-experiment</td><td>pengguna</td><td><span class="pill status-processing">PENDING</span></td><td>1</td><td>gpu:1</td><td>—</td></tr>
+</tbody></table></div>
+<div class="slurm-section-heading"><h2>Node state <span>(sinfo)</span></h2><small>3 node</small></div>
+<div class="admin-table-wrap"><table class="admin-table slurm-table"><thead><tr><th>NODELIST</th><th>STATE</th><th>CPUS</th><th>GRES</th><th>MEMORY</th><th>GPU USED</th></tr></thead><tbody>
+<tr><td>gpu-a100-01</td><td><span class="pill status-running">MIXED</span></td><td>64</td><td>gpu:a100:4</td><td>512 GB</td><td>3 / 4</td></tr>
+<tr><td>gpu-a100-02</td><td><span class="pill status-complete">IDLE</span></td><td>64</td><td>gpu:a100:4</td><td>512 GB</td><td>0 / 4</td></tr>
+<tr><td>gpu-l40-01</td><td><span class="pill status-running">MIXED</span></td><td>64</td><td>gpu:l40:4</td><td>512 GB</td><td>2 / 4</td></tr>
+</tbody></table></div>
+<p class="admin-page-note">Tampilan monitoring bergaya SLURM ini memakai data simulasi; koneksi ke cluster dan status real-time belum tersedia.</p>
+</section>
+<dialog id="reportDialog" class="catalog-dialog completed-dialog" aria-labelledby="reportDialogTitle">
+<div class="catalog-dialog-header"><div><h2 id="reportDialogTitle">Sesi GPU Selesai</h2><p>Terima kasih telah menggunakan fasilitas GPU Sharing.</p></div><button id="closeReportDialog" type="button" class="dialog-close" aria-label="Tutup">×</button></div>
+<div class="completion-dialog-body"><span class="completion-dialog-icon" aria-hidden="true">✓</span><p>Bantu kami meningkatkan layanan dengan mengisi survei kepuasan. Survei ini opsional dan tidak memengaruhi akses atau kuota GPU.</p></div>
+<div class="catalog-dialog-footer completion-dialog-footer"><a class="btn primary" href="GPU%20Sharing%20_%20Survei%20Kepuasan%20Pengguna.html?mode=optional" target="_blank" rel="noopener">Isi Survei Opsional</a><button id="cancelReportDialog" type="button" class="btn secondary">Nanti Saja</button></div>
+</dialog>
+<dialog id="pdfViewerDialog" class="pdf-viewer-dialog" aria-labelledby="pdfViewerTitle">
+<div class="pdf-viewer-toolbar"><button id="closePdfViewer" type="button" class="pdf-viewer-close" aria-label="Tutup viewer PDF">×</button><div class="pdf-viewer-file"><strong id="pdfViewerTitle">Laporan Penggunaan GPU</strong><small>Pratinjau PDF</small></div><span class="pdf-viewer-page">1 / 1</span></div>
+<div class="pdf-viewer-canvas">
+<article id="samplePdfDocument" class="pdf-sample-page">
+<div class="pdf-sample-brand">AI ENG SANDBOX <span>LAPORAN PENGGUNAAN GPU</span></div>
+<h1>Laporan Penggunaan GPU</h1>
+<p class="pdf-sample-subtitle">Ringkasan penggunaan resource komputasi</p>
+<div class="pdf-sample-rule"></div>
+<dl class="pdf-sample-details"><div><dt>Nomor pengajuan</dt><dd>#001</dd></div><div><dt>Status</dt><dd>Selesai digunakan</dd></div><div><dt>Pengguna</dt><dd>Pengguna Sandbox</dd></div><div><dt>Resource</dt><dd>GPU Pool A (contoh)</dd></div><div><dt>Periode</dt><dd>Data contoh</dd></div><div><dt>Total GPU</dt><dd>4 GPU (contoh)</dd></div></dl>
+<h2>Ringkasan</h2><p>Contoh tampilan laporan untuk menunjukkan dokumen PDF pada prototipe AI Eng Sandbox. Informasi pada halaman ini merupakan data simulasi.</p>
+<h2>Catatan penggunaan</h2><div class="pdf-sample-placeholder">Ringkasan aktivitas dan hasil penggunaan GPU akan ditampilkan pada bagian ini.</div>
+<footer>Dokumen contoh · AI Eng Sandbox</footer>
+</article>
+</div>
+</dialog>
+<dialog id="proposalDialog" class="catalog-dialog" aria-labelledby="proposalDialogTitle">
+<div class="catalog-dialog-header"><div><h2 id="proposalDialogTitle">Proposal Pengajuan Penggunaan GPU</h2><p id="proposalDialogSubtitle">Pratinjau proposal yang diajukan pengguna.</p></div><button id="closeProposalDialog" type="button" class="dialog-close" aria-label="Tutup proposal">×</button></div>
+<div class="proposal-preview">
+<span class="proposal-simulation-label">PRATINJAU SIMULASI</span>
+<h1 id="proposalProjectTitle">Proposal Proyek AI</h1>
+<p id="proposalProjectSummary"></p>
+<div id="proposalContent"></div>
+<div id="validatorProposalDecisionNote" class="reviewer-note" role="status" hidden></div>
+</div>
+<div class="proposal-dialog-footer"><p>Prototipe: proposal menampilkan data dummy sesuai dengan isian formulir pengajuan.</p><div class="proposal-dialog-controls"><div id="validatorProposalActions" class="proposal-validator-actions" hidden><button id="approveValidatorProposal" type="button" class="btn primary">Setujui Penggunaan GPU</button><button id="rejectValidatorProposal" type="button" class="btn danger">Tolak Penggunaan GPU</button></div><button id="closeProposalDialogFooter" type="button" class="btn secondary">Tutup</button></div></div>
+</dialog>
+<dialog id="validatorRejectionDialog" class="catalog-dialog" aria-labelledby="validatorRejectionTitle">
+<form id="validatorRejectionForm" class="report-upload-form" novalidate>
+<div class="catalog-dialog-header"><div><h2 id="validatorRejectionTitle">Tolak Pengajuan GPU</h2><p>Jelaskan alasan penolakan agar pemohon mengetahui tindak lanjut yang diperlukan.</p></div><button id="closeValidatorRejectionDialog" type="button" class="dialog-close" aria-label="Tutup">×</button></div>
+<div class="report-dialog-body"><label class="report-file-picker" for="validatorRejectionReason">Alasan penolakan *</label><textarea id="validatorRejectionReason" maxlength="1000" required placeholder="Tuliskan alasan penolakan..."></textarea><p id="validatorRejectionFeedback" class="validator-rejection-feedback" role="alert" hidden></p></div>
+<div class="user-dialog-footer"><button id="cancelValidatorRejection" type="button" class="btn secondary">Batal</button><button type="submit" class="btn danger">Kirim Penolakan</button></div>
+</form>
+</dialog>
+<dialog id="userDialog" class="catalog-dialog" aria-labelledby="userDialogTitle">
+<form id="userForm" class="report-upload-form">
+<div class="catalog-dialog-header"><div><h2 id="userDialogTitle">Tambah User</h2><p>Isi informasi akun dan akses pengguna.</p></div><button id="closeUserDialog" type="button" class="dialog-close" aria-label="Tutup">×</button></div>
+<div class="user-dialog-body"><input type="hidden" id="userRecordId">
+<div class="user-form-grid">
+<div class="field"><label for="userName">Nama akun *</label><input id="userName" name="userName" required></div>
+<div class="field"><label for="userEmail">Email</label><input id="userEmail" name="userEmail" type="email" placeholder="nama@contoh.id"></div>
+<div class="field"><label for="userRole">Peran *</label><select id="userRole" name="userRole" required><option value="Pemohon GPU">Pemohon GPU</option><option value="Reviewer">Reviewer</option><option value="Administrator">Administrator</option></select></div>
+<div class="field"><label for="userStatus">Status *</label><select id="userStatus" name="userStatus" required><option value="Aktif">Aktif</option><option value="Nonaktif">Nonaktif</option></select></div>
+</div>
+</div>
+<div class="user-dialog-footer"><button id="cancelUserDialog" type="button" class="btn secondary">Batal</button><button type="submit" class="btn primary">Simpan User</button></div>
+</form>
+</dialog>
+<dialog id="deleteUserDialog" class="catalog-dialog" aria-labelledby="deleteUserDialogTitle">
+<div class="catalog-dialog-header"><div><h2 id="deleteUserDialogTitle">Hapus User?</h2><p>Tindakan ini menghapus user dari daftar saat ini.</p></div><button id="closeDeleteUserDialog" type="button" class="dialog-close" aria-label="Tutup">×</button></div>
+<p id="deleteUserCopy" class="delete-user-copy"></p>
+<div class="user-dialog-footer"><button id="cancelDeleteUser" type="button" class="btn secondary">Batal</button><button id="confirmDeleteUser" type="button" class="btn danger">Hapus User</button></div>
+</dialog>
+<dialog id="projectDialog" class="catalog-dialog" aria-labelledby="projectDialogTitle">
+<form id="projectForm" class="report-upload-form">
+<div class="catalog-dialog-header"><div><h2 id="projectDialogTitle">Create Project</h2><p>AI Infrastructure Sandbox dan AI Data Sandbox akan tersedia dalam project yang sama.</p></div><button type="button" id="closeProjectDialog" class="dialog-close" aria-label="Tutup">×</button></div>
+<div class="user-dialog-body"><div class="field"><label for="projectNameInput">Nama project *</label><input id="projectNameInput" name="projectName" maxlength="80" required placeholder="Contoh: Analisis Citra Pertanian"></div>
+<div class="field" style="margin-top:14px"><label for="projectDescriptionInput">Deskripsi project</label><textarea id="projectDescriptionInput" name="projectDescription" maxlength="300" placeholder="Tujuan atau ringkasan project (opsional)"></textarea></div></div>
+<div class="user-dialog-footer"><button type="button" id="cancelProjectDialog" class="btn secondary">Batal</button><button type="submit" class="btn primary">Create Project</button></div>
+</form>
+</dialog>
+</main>
+<footer class="app-footer">AI Eng Sandbox · Portal Layanan Infrastruktur Kecerdasan Artifisial</footer>
+</div>
+</div>
+<script>
+const accountSwitcher=document.getElementById('accountSwitcher');
+const jpTabs=Array.from(document.querySelectorAll('[data-jp-tab]'));
+function setJupyterTab(panelId){
+ jpTabs.forEach(tab=>{
+  const active=tab.dataset.jpTab===panelId;
+  tab.classList.toggle('active',active);
+  tab.setAttribute('aria-selected',String(active));
+ });
+ document.querySelectorAll('.jp-pane').forEach(pane=>{pane.hidden=pane.id!==panelId;});
+}
+jpTabs.forEach(tab=>tab.addEventListener('click',()=>setJupyterTab(tab.dataset.jpTab)));
+document.querySelector('.jp-new-tab').addEventListener('click',()=>setJupyterTab('jpLauncherPane'));
+document.querySelectorAll('[data-jp-open-notebook]').forEach(file=>{
+ file.addEventListener('click',()=>{
+  document.querySelectorAll('[data-jp-open-notebook]').forEach(item=>item.classList.toggle('active',item===file));
+  const fileName=file.querySelector('span:nth-child(2)').textContent;
+  document.querySelector('#jpNotebookPane .notebook-file').textContent=fileName;
+  document.querySelector('[data-jp-tab="jpNotebookPane"] .jp-tab-title').textContent=fileName;
+  setJupyterTab('jpNotebookPane');
+ });
+});
+document.querySelectorAll('.jp-launcher-card').forEach(card=>{
+ card.addEventListener('click',()=>{
+  document.getElementById('jpLauncherStatus').textContent=`${card.dataset.launcherName} dipilih. Runtime tidak terhubung pada prototipe ini.`;
+ });
+});
+const views={projects:document.getElementById('projectsView'),projectWorkspace:document.getElementById('projectWorkspaceView'),dashboard:document.getElementById('dashboardView'),form:document.getElementById('formView'),review:document.getElementById('reviewView'),history:document.getElementById('historyView'),ethicsAssessment:document.getElementById('ethicsAssessmentView'),dataComplianceReview:document.getElementById('dataComplianceReviewView'),notebook:document.getElementById('notebookView'),portal:document.getElementById('portalView'),portalAdmin:document.getElementById('portalAdminView'),catalog:document.getElementById('catalogView'),reviewerApplications:document.getElementById('reviewerApplicationsView'),validatorApplications:document.getElementById('validatorApplicationsView'),adminDashboard:document.getElementById('adminDashboardView'),adminReports:document.getElementById('adminReportsView'),adminUsers:document.getElementById('adminUsersView'),adminResources:document.getElementById('adminResourcesView')};
+const sectionNames={projects:'Project',projectWorkspace:'Project Workspace',dashboard:'Dashboard Penggunaan GPU',form:'Pengajuan Penggunaan GPU',review:'Hasil Review',history:'History Penggunaan GPU',ethicsAssessment:'Self-Assessment Etika AI',dataComplianceReview:'Self Assessment Penggunaan dan Pengolahan Data',notebook:'Platform Komputasi',portal:'Platform Komputasi',portalAdmin:'Portal GPU Admin',catalog:'AI Data Sandbox',reviewerApplications:'Review Pengajuan',validatorApplications:'Validasi Pengajuan GPU',adminDashboard:'Dashboard Admin',adminReports:'Laporan Penggunaan GPU',adminUsers:'Manajemen User',adminResources:'Manajemen Resource'};
+let currentView='projects';
+let lastUserView='projects';
+let projects=[];
+let activeProject=null;
+let nextProjectId=1;
+const projectList=document.getElementById('projectList');
+const projectDialog=document.getElementById('projectDialog');
+const projectForm=document.getElementById('projectForm');
+const projectNameInput=document.getElementById('projectNameInput');
+function renderProjects(){
+ projectList.replaceChildren();
+ document.getElementById('projectCount').textContent=`${projects.length} project`;
+ document.getElementById('projectEmptyState').hidden=projects.length>0;
+ projects.forEach(project=>{
+  const card=document.createElement('article');
+  card.className='project-card';
+  const header=document.createElement('div');
+  header.className='project-card-header';
+  const title=document.createElement('h3');
+  title.textContent=project.name;
+  const icon=document.createElement('span');
+  icon.className='project-card-icon';
+  icon.setAttribute('aria-hidden','true');
+  icon.textContent='▧';
+  header.append(title,icon);
+  const description=document.createElement('p');
+  description.textContent=project.description||'Tidak ada deskripsi project.';
+  const services=document.createElement('div');
+  services.className='project-card-services';
+  ['AI Infrastructure Sandbox','AI Data Sandbox'].forEach(name=>{
+   const tag=document.createElement('span');
+   tag.className='project-service-tag';
+   tag.textContent=name;
+   services.append(tag);
+  });
+  const openButton=document.createElement('button');
+  openButton.type='button';
+  openButton.className='btn secondary';
+  openButton.textContent='Buka Project →';
+  openButton.addEventListener('click',()=>openProject(project));
+  card.append(header,description,services,openButton);
+  projectList.append(card);
+ });
+}
+function openProject(project){
+ activeProject=project;
+ document.getElementById('sidebarActiveProjectName').textContent=project.name;
+ document.getElementById('projectWorkspaceTitle').textContent=project.name;
+ document.getElementById('projectWorkspaceDescription').textContent=project.description||'Workspace untuk layanan AI Infrastructure Sandbox dan AI Data Sandbox.';
+ showView('projectWorkspace');
+}
+function createProject(){
+ const name=projectNameInput.value.trim();
+ if(!name){
+  projectNameInput.setCustomValidity('Masukkan nama project.');
+  projectNameInput.reportValidity();
+  return;
+ }
+ projectNameInput.setCustomValidity('');
+ const project={id:String(nextProjectId++),name,description:document.getElementById('projectDescriptionInput').value.trim()};
+ projects.push(project);
+ projectForm.reset();
+ projectDialog.close();
+ renderProjects();
+ openProject(project);
+}
+document.getElementById('openProjectDialog').addEventListener('click',()=>projectDialog.showModal());
+document.querySelectorAll('[data-open-project-dialog]').forEach(button=>button.addEventListener('click',()=>projectDialog.showModal()));
+document.getElementById('closeProjectDialog').addEventListener('click',()=>projectDialog.close());
+document.getElementById('cancelProjectDialog').addEventListener('click',()=>projectDialog.close());
+projectNameInput.addEventListener('input',()=>projectNameInput.setCustomValidity(''));
+projectForm.addEventListener('submit',event=>{event.preventDefault();if(projectForm.reportValidity())createProject();});
+renderProjects();
+const usageGpuSubmenuPages=['dashboard','form','review','history','ethicsAssessment','dataComplianceReview','notebook','portal'];
+const usageGpuSubmenuToggle=document.getElementById('usageGpuSubmenuToggle');
+const usageGpuSubmenu=document.getElementById('usageGpuSubmenu');
+const dataCatalogFrame=document.getElementById('dataCatalogFrame');
+const dataCatalogSubmenuToggle=document.getElementById('dataCatalogSubmenuToggle');
+const dataCatalogSubmenu=document.getElementById('dataCatalogSubmenu');
+const adminDataCatalogSubmenuToggle=document.getElementById('adminDataCatalogSubmenuToggle');
+const adminDataCatalogSubmenu=document.getElementById('adminDataCatalogSubmenu');
+const adminGpuSubmenuToggle=document.getElementById('adminGpuSubmenuToggle');
+const adminGpuSubmenu=document.getElementById('adminGpuSubmenu');
+const dataCatalogSections=new Set(['catalog','access','credentials','submit-data','data-needs','manage-data','validate-data','audit','governance']);
+const dataCatalogTargetOrigin=window.location.origin==='null'?'*':window.location.origin;
+let activeDataCatalogSection='catalog';
+let activeDataSandboxPerspective='engineer';
+function setDataCatalogSection(section,notifyFrame=true,extraPayload={}){
+ if(!dataCatalogSections.has(section))return;
+ activeDataCatalogSection=section;
+ document.querySelectorAll('[data-catalog-section]').forEach(link=>link.classList.toggle('active',link.dataset.catalogSection===section));
+ if(notifyFrame&&dataCatalogFrame.contentWindow){
+  const projectContext=activeProject&&accountSwitcher.value==='user'?{projectId:activeProject.id,projectName:activeProject.name}:{};
+  dataCatalogFrame.contentWindow.postMessage({type:'data-sandbox:navigate',section,...extraPayload,...projectContext},dataCatalogTargetOrigin);
+ }
+}
+function setDataSandboxPerspective(perspective,notifyFrame=true){
+ if(perspective!=='engineer'&&perspective!=='steward'&&perspective!=='validator')return;
+ activeDataSandboxPerspective=perspective;
+ if(notifyFrame&&dataCatalogFrame.contentWindow){
+  dataCatalogFrame.contentWindow.postMessage({type:'data-sandbox:set-perspective',perspective},dataCatalogTargetOrigin);
+ }
+}
+function showView(name){
+ let activeView=views[name]?name:'projects';
+ const selectedAccount=document.getElementById('accountSwitcher').value;
+ if(selectedAccount==='user'&&!activeProject&&(usageGpuSubmenuPages.includes(activeView)||activeView==='catalog'||activeView==='projectWorkspace'))activeView='projects';
+ const adminMode=activeView.startsWith('admin')||activeView==='portalAdmin'||(activeView==='catalog'&&selectedAccount==='admin');
+ const reviewerMode=activeView.startsWith('reviewer');
+ const validatorMode=activeView.startsWith('validator')||(activeView==='catalog'&&selectedAccount==='validator');
+ const usageGpuActive=usageGpuSubmenuPages.includes(activeView);
+ currentView=activeView;
+ if(!adminMode&&!reviewerMode&&!validatorMode)lastUserView=activeView;
+ for(const [key,view] of Object.entries(views))view.hidden=key!==activeView;
+ document.getElementById('userNav').hidden=adminMode||reviewerMode||validatorMode;
+ document.getElementById('adminNav').hidden=!adminMode;
+ document.getElementById('reviewerNav').hidden=!reviewerMode;
+ document.getElementById('validatorNav').hidden=!validatorMode;
+ document.getElementById('projectModulesNav').hidden=!activeProject||adminMode||reviewerMode||validatorMode;
+ if(usageGpuActive){
+  usageGpuSubmenu.hidden=false;
+  usageGpuSubmenuToggle.setAttribute('aria-expanded','true');
+ }
+ const adminGpuActive=activeView.startsWith('admin')||activeView==='portalAdmin';
+ if(adminGpuActive){
+  adminGpuSubmenu.hidden=false;
+  adminGpuSubmenuToggle.setAttribute('aria-expanded','true');
+ }
+ const dataCatalogActive=activeView==='catalog';
+ dataCatalogSubmenu.hidden=!dataCatalogActive||adminMode||validatorMode;
+ dataCatalogSubmenuToggle.setAttribute('aria-expanded',String(dataCatalogActive&&!adminMode&&!validatorMode));
+ if(dataCatalogActive&&adminMode){
+  adminDataCatalogSubmenu.hidden=false;
+  adminDataCatalogSubmenuToggle.setAttribute('aria-expanded','true');
+ }
+ document.querySelectorAll('#usageGpuSubmenu .sub-link').forEach(link=>link.classList.toggle('active',link.dataset.view===activeView));
+ document.querySelectorAll('#adminGpuSubmenu .sub-link').forEach(link=>link.classList.toggle('active',link.dataset.view===activeView));
+ dataCatalogSubmenuToggle.classList.toggle('active',dataCatalogActive);
+ adminDataCatalogSubmenuToggle.classList.toggle('active',dataCatalogActive&&adminMode);
+ usageGpuSubmenuToggle.classList.toggle('active',usageGpuActive);
+ adminGpuSubmenuToggle.classList.toggle('active',adminGpuActive);
+ document.querySelector('#userNav .nav-link').classList.toggle('active',activeView==='projects'&&!adminMode&&!reviewerMode&&!validatorMode);
+ document.getElementById('projectWorkspaceNav').classList.toggle('active',activeView==='projectWorkspace');
+ document.querySelectorAll('#adminNav .admin-link').forEach(link=>link.classList.toggle('active',link.dataset.view===activeView));
+ document.querySelectorAll('#reviewerNav .admin-link').forEach(link=>link.classList.toggle('active',link.dataset.view===activeView));
+ document.querySelectorAll('#validatorNav .admin-link').forEach(link=>link.classList.toggle('active',link.dataset.view?link.dataset.view===activeView:(activeView==='catalog'&&link.dataset.catalogSection===activeDataCatalogSection)));
+ const sectionTitle=sectionNames[activeView]||'Project';
+ document.getElementById('topbarSection').textContent=activeProject&&selectedAccount==='user'&&activeView!=='projects'?`${activeProject.name} / ${sectionTitle}`:sectionTitle;
+ if(activeView==='notebook'){
+  requestApprovedDatasets();
+  renderNotebookSelectedDatasets();
+ }
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
+ if(button.dataset.applicationId){
+  activateApplicationDatasets(button.dataset.applicationId);
+ }
+ showView(button.dataset.view);
+}));
+document.querySelector('#userNav [data-view="catalog"]').addEventListener('click',()=>setDataCatalogSection('catalog'));
+document.querySelectorAll('[data-catalog-section]').forEach(link=>link.addEventListener('click',()=>{
+ showView('catalog');
+ setDataCatalogSection(link.dataset.catalogSection);
+}));
+[[adminGpuSubmenuToggle,adminGpuSubmenu],[adminDataCatalogSubmenuToggle,adminDataCatalogSubmenu]].forEach(([toggle,submenu])=>toggle.addEventListener('click',()=>{
+ const expanded=toggle.getAttribute('aria-expanded')==='true';
+ toggle.setAttribute('aria-expanded',String(!expanded));
+ submenu.hidden=expanded;
+}));
+dataCatalogFrame.addEventListener('load',()=>{
+ setDataCatalogSection(activeDataCatalogSection);
+ setDataSandboxPerspective(activeDataSandboxPerspective);
+});
+window.addEventListener('message',event=>{
+ const portalFrame=document.getElementById('gpuPortalFrame');
+ const dataComplianceFrame=document.getElementById('dataComplianceFrame');
+ if(!event.data)return;
+ if(event.source===dataCatalogFrame.contentWindow&&event.data.type==='data-sandbox:section-changed'){
+  if(!dataCatalogSections.has(event.data.section))return;
+  if(currentView!=='catalog')showView('catalog');
+  setDataCatalogSection(event.data.section,false);
+ }else if(event.source===portalFrame.contentWindow&&event.data.type==='gpu-reservation-created'){
+  resetAssessmentTabs();
+  showView('ethicsAssessment');
+ }else if(event.source===dataCatalogFrame.contentWindow&&event.data.type==='data-sandbox:approved-datasets'){
+  approvedDatasets=Array.isArray(event.data.datasets)?event.data.datasets:[];
+  renderGpuDataSelection();
+  renderNotebookSelectedDatasets();
+ }else if(event.source===dataComplianceFrame.contentWindow&&event.data.type==='data-compliance-form-submitted'){
+  requestApprovedDatasets();
+  showView('notebook');
+ }
+});
+const ethicsAssessmentForm=document.getElementById('ethicsAssessmentForm');
+function setDataAssessmentTabVisible(visible){
+ document.querySelectorAll('[data-assessment-tab="dataComplianceReview"]').forEach(tab=>{tab.hidden=!visible;});
+}
+function resetAssessmentTabs(){
+ ethicsAssessmentForm.reset();
+ setDataAssessmentTabVisible(false);
+}
+ethicsAssessmentForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ setDataAssessmentTabVisible(true);
+ showView('dataComplianceReview');
+});
+document.querySelectorAll('[data-assessment-tab]').forEach(tab=>tab.addEventListener('click',()=>showView(tab.dataset.assessmentTab)));
+document.getElementById('backToEthicsAssessment').addEventListener('click',()=>showView('ethicsAssessment'));
+usageGpuSubmenuToggle.addEventListener('click',()=>{
+ const expanded=usageGpuSubmenuToggle.getAttribute('aria-expanded')==='true';
+ usageGpuSubmenuToggle.setAttribute('aria-expanded',String(!expanded));
+ usageGpuSubmenu.hidden=expanded;
+});
+function syncAccountProfileUI(selectedAccount){
+ const isAdmin=selectedAccount==='admin';
+ const isReviewer=selectedAccount==='reviewer';
+ const isValidator=selectedAccount==='validator';
+ const initials=isAdmin?'AD':isReviewer?'RV':isValidator?'VA':'PS';
+ document.getElementById('sidebarAvatar').textContent=initials;
+ document.getElementById('accountAvatar').textContent=initials;
+ document.getElementById('sidebarAccountName').textContent=isAdmin?'Admin Sandbox':isReviewer?'Reviewer Sandbox':isValidator?'Validator Sandbox':'Pengguna Sandbox';
+ document.getElementById('sidebarAccountRole').textContent=isAdmin?'Admin':isReviewer?'Reviewer':isValidator?'Validator':'Pengguna';
+ setDataSandboxPerspective(isAdmin?'steward':isValidator?'validator':'engineer');
+ if(typeof renderApplicantIdentity==='function')renderApplicantIdentity();
+}
+accountSwitcher.addEventListener('change',event=>{
+ const selectedAccount=event.target.value;
+ const isAdmin=selectedAccount==='admin';
+ const isReviewer=selectedAccount==='reviewer';
+ const isValidator=selectedAccount==='validator';
+ syncAccountProfileUI(selectedAccount);
+ showView(isAdmin?'adminDashboard':isReviewer?'reviewerApplications':isValidator?'validatorApplications':lastUserView);
+});
+const applicationReviewStates={
+ '002':{decision:'accepted',note:'',validation:'accepted',validationNote:''},
+ '003':{decision:'pending',note:'',validation:'blocked',validationNote:''}
+};
+function renderValidatorQueue(){
+ let pendingCount=0;
+ Object.entries(applicationReviewStates).forEach(([applicationId,state])=>{
+  const card=document.querySelector(`[data-validator-application="${applicationId}"]`);
+  const isReviewerApproved=state.decision==='accepted';
+  const isValidated=state.validation==='accepted';
+  const isRejected=state.validation==='rejected';
+  card.hidden=!isReviewerApproved;
+  if(!isReviewerApproved)return;
+  const status=card.querySelector('[data-validator-status]');
+  status.className=`pill ${isValidated?'status-complete':isRejected?'status-rejected':'status-processing'}`;
+  status.textContent=isValidated?'Disetujui Validator':isRejected?'Ditolak Validator':'Menunggu validasi';
+  card.querySelector('[data-validator-eyebrow]').textContent=isValidated||isRejected?'Validasi selesai':'Menunggu validasi';
+  card.querySelector('[data-validator-message]').textContent=isValidated?'Pengajuan telah disetujui oleh Reviewer dan Validator.':isRejected?`Pengajuan ditolak oleh Validator. Alasan: ${state.validationNote}`:'Pengajuan telah disetujui Reviewer dan menunggu persetujuan Validator.';
+  if(!isValidated&&!isRejected)pendingCount+=1;
+ });
+ document.getElementById('validatorQueueCount').textContent=pendingCount?`${pendingCount} pengajuan menunggu validasi`:'Tidak ada pengajuan menunggu validasi';
+}
+function updateApplicationReview(applicationId,decision,note=''){
+ const state=applicationReviewStates[applicationId];
+ if(!state)return;
+ state.decision=decision;
+ state.note=note;
+ if(decision==='accepted'&&state.validation==='blocked')state.validation='pending';
+ else if(decision!=='accepted'){
+  state.validation='blocked';
+  state.validationNote='';
+ }
+ const card=document.querySelector(`[data-reviewer-application="${applicationId}"]`);
+ const pending=decision==='pending';
+ const rejected=decision==='rejected';
+ const accepted=decision==='accepted';
+ const isValidated=accepted&&state.validation==='accepted';
+ const validatorRejected=accepted&&state.validation==='rejected';
+ const awaitingValidation=accepted&&!isValidated&&!validatorRejected;
+ const hasComputeAccess=isValidated;
+ const status=card.querySelector('[data-reviewer-status]');
+ status.className=`pill ${pending?'status-processing':rejected?'status-rejected':'status-complete'}`;
+ status.textContent=pending?'Menunggu review':rejected?'Ditolak · perlu perbaikan':'Sudah disetujui';
+ card.querySelector('[data-reviewer-eyebrow]').textContent=pending?'Menunggu review':'Review selesai';
+ card.querySelector('[data-reviewer-message]').textContent=pending?'Periksa kelengkapan dan kesesuaian kebutuhan komputasi sebelum memberikan keputusan.':rejected?'Pengajuan ditolak dan catatan perbaikan telah dikirim kepada pemohon.':validatorRejected?`Pengajuan disetujui Reviewer, tetapi ditolak Validator. Alasan: ${state.validationNote}`:isValidated?'Pengajuan telah disetujui Reviewer dan Validator.':'Pengajuan disetujui Reviewer dan menunggu persetujuan Validator.';
+ card.querySelector('[data-reviewer-actions]').hidden=!pending;
+ card.querySelector('[data-reviewer-rejection-form]').hidden=true;
+ const userStatus=document.getElementById(`application${applicationId}UserStatus`);
+ userStatus.className=`pill ${pending||awaitingValidation?'status-processing':rejected||validatorRejected?'status-rejected':hasComputeAccess?'status-running':'status-complete'}`;
+ userStatus.textContent=pending?'Dalam proses pengajuan':rejected?'Perlu perbaikan':validatorRejected?'Ditolak Validator':awaitingValidation?'Menunggu persetujuan Validator':hasComputeAccess?'Ajukan reservasi':'Pengajuan disetujui';
+ document.getElementById(`application${applicationId}UserMessage`).textContent=pending?'Pengajuan sedang ditinjau oleh Reviewer.':rejected?'Pengajuan perlu diperbaiki sesuai catatan Reviewer.':validatorRejected?'Pengajuan ditolak oleh Validator.':awaitingValidation?'Reviewer telah menyetujui pengajuan. Penggunaan GPU menunggu persetujuan Validator.':hasComputeAccess?'Pengajuan telah disetujui Reviewer dan Validator. GPU dapat digunakan.':'Pengajuan telah disetujui Reviewer dan Validator.';
+ const userNote=document.getElementById(`application${applicationId}UserNote`);
+ userNote.hidden=!(rejected||validatorRejected);
+ if(rejected||validatorRejected){
+  userNote.querySelector('strong').textContent=validatorRejected?'Alasan penolakan Validator':'Catatan perbaikan';
+  userNote.querySelector('p').textContent=validatorRejected?state.validationNote:note;
+ }
+ const historyStatus=document.getElementById(`application${applicationId}HistoryStatus`);
+ if(historyStatus){
+  historyStatus.className=userStatus.className;
+  historyStatus.textContent=userStatus.textContent;
+  document.getElementById(`application${applicationId}HistoryMessage`).textContent=document.getElementById(`application${applicationId}UserMessage`).textContent;
+  const historyNote=document.getElementById(`application${applicationId}HistoryNote`);
+  historyNote.hidden=!(rejected||validatorRejected);
+  if(rejected||validatorRejected){
+   historyNote.querySelector('strong').textContent=validatorRejected?'Alasan penolakan Validator':'Catatan perbaikan';
+   document.getElementById(`application${applicationId}HistoryNoteText`).textContent=validatorRejected?state.validationNote:note;
+  }
+ }
+ const decisionNote=card.querySelector('[data-reviewer-decision-note]');
+ decisionNote.hidden=!rejected;
+ if(rejected){
+  decisionNote.replaceChildren();
+  const title=document.createElement('strong');
+  title.textContent='Catatan perbaikan';
+  const noteText=document.createElement('p');
+  noteText.textContent=note;
+  decisionNote.append(title,noteText);
+ }
+ if(applicationId==='002'){
+  const adminUsageStatus=document.getElementById('adminReport002UsageStatus');
+  adminUsageStatus.className=userStatus.className;
+  adminUsageStatus.textContent=pending?'Dalam proses':rejected?'Perlu perbaikan':validatorRejected?'Ditolak Validator':awaitingValidation?'Menunggu validasi':hasComputeAccess?'Ajukan reservasi':'Disetujui';
+ }
+ const runActions=document.getElementById(`application${applicationId}RunActions`);
+ if(runActions)runActions.hidden=!hasComputeAccess;
+ const pendingCount=Object.values(applicationReviewStates).filter(item=>item.decision==='pending').length;
+ document.getElementById('reviewerQueueCount').textContent=pendingCount?`${pendingCount} pengajuan menunggu review`:'Tidak ada pengajuan menunggu review';
+ renderValidatorQueue();
+}
+document.querySelectorAll('[data-review-accept]').forEach(button=>button.addEventListener('click',()=>{
+ updateApplicationReview(button.closest('[data-reviewer-application]').dataset.reviewerApplication,'accepted');
+}));
+document.querySelectorAll('[data-review-reject]').forEach(button=>button.addEventListener('click',()=>{
+ const card=button.closest('[data-reviewer-application]');
+ card.querySelector('[data-reviewer-actions]').hidden=true;
+ const form=card.querySelector('[data-reviewer-rejection-form]');
+ form.hidden=false;
+ form.querySelector('textarea').focus();
+}));
+document.querySelectorAll('[data-review-cancel]').forEach(button=>button.addEventListener('click',()=>{
+ const card=button.closest('[data-reviewer-application]');
+ const form=card.querySelector('[data-reviewer-rejection-form]');
+ const noteField=form.querySelector('textarea');
+ noteField.value='';
+ noteField.setCustomValidity('');
+ form.hidden=true;
+ card.querySelector('[data-reviewer-actions]').hidden=false;
+}));
+document.querySelectorAll('[data-reviewer-rejection-form]').forEach(form=>{
+ const noteField=form.querySelector('textarea');
+ noteField.addEventListener('input',()=>noteField.setCustomValidity(''));
+ form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const note=noteField.value.trim();
+  if(!note){
+   noteField.setCustomValidity('Tuliskan catatan perbaikan sebelum menolak pengajuan.');
+   noteField.reportValidity();
+   return;
+  }
+  const card=form.closest('[data-reviewer-application]');
+  updateApplicationReview(card.dataset.reviewerApplication,'rejected',note);
+ });
+});
+Object.entries(applicationReviewStates).forEach(([applicationId,state])=>updateApplicationReview(applicationId,state.decision,state.note));
+const proposalSamples={
+ '001':{
+  title:'Analisis Data Layanan Publik',
+  summary:'Contoh isian pengajuan oleh kategori Industri / Pelaku Usaha.',
+  category:'Industri / Pelaku Usaha',
+  identity:[
+   {label:'Nama perusahaan/badan usaha',value:'PT Data Nusantara (DUMMY)'},
+   {label:'Bentuk badan usaha',value:'PT'},
+   {label:'NIB',value:'DUMMY-NIB-001'},
+   {label:'NPWP',value:'DUMMY-NPWP-001'},
+   {label:'KBLI utama',value:'62019 — Aktivitas pemrograman komputer lainnya (contoh)'},
+   {label:'Sektor usaha',value:'Teknologi Informasi dan Komunikasi'},
+   {label:'Skala usaha',value:'Startup'},
+   {label:'Website perusahaan',value:'https://contoh.invalid'},
+   {label:'Alamat kantor',value:'Jl. Contoh Inovasi No. 10, Jakarta (data dummy)'}
+  ],
+  responsible:[
+   {label:'Nama lengkap',value:'Andi Pratama (DUMMY)'},
+   {label:'Jabatan',value:'Kepala Riset AI'},
+   {label:'Email kedinasan/perusahaan',value:'andi@example.invalid'},
+   {label:'Nomor telepon',value:'0800-0000-0001 (dummy)'}
+  ],
+  project:[
+   {label:'Nama proyek / use case AI',value:'Analisis Data Layanan Publik'},
+   {label:'Sektor penerapan (KBLI)',value:'KBLI 1'},
+   {label:'Tahapan pengembangan',value:'Pengembangan prototipe'},
+   {label:'Jenis model AI',value:'Predictive Analytics'},
+   {label:'Deskripsi proyek dan tujuan',value:'Membuat prototipe analisis tren layanan publik dari data agregat untuk membantu perencanaan program. Seluruh data pada contoh ini bersifat dummy.'},
+   {label:'Rencana penggunaan GPU',value:'Eksperimen model, pemrosesan data, dan evaluasi awal.'}
+  ],
+  gpu:[
+   {label:'Paket GPU',value:'Paket Enterprise — 4 GPU A100 · 320 GB VRAM · 128 vCPU · 896 GB RAM'},
+   {label:'Kebutuhan storage',value:'4 TB'},
+   {label:'Durasi penggunaan',value:'3 bulan'},
+   {label:'Spesifikasi/kebutuhan tambahan',value:'CUDA, Python, dan akses penyimpanan bersama (contoh).'}
+  ],
+  datasets:[
+   {label:'Dataset AI Data Sandbox',value:'DS-KOM-001 — Korpus Paralel Bahasa Daerah & Indonesia (NusaLeksikon) (KBLI 1)'}
+  ],
+  documents:[
+   {label:'Dokumen legalitas usaha',value:'legalitas-dummy-001.pdf'},
+   {label:'Proposal / ringkasan proyek AI',value:'proposal-dummy-001.pdf'},
+   {label:'Dokumen spesifikasi kebutuhan GPU',value:'spesifikasi-gpu-dummy-001.pdf'},
+   {label:'Pernyataan penggunaan data',value:'Data publik'},
+   {label:'Pernyataan kebenaran data',value:'Disetujui (contoh)'}
+  ]
+ },
+ '002':{
+  title:'Prediksi Risiko Kesehatan',
+  summary:'Contoh isian pengajuan oleh kategori Kementerian / Lembaga.',
+  category:'Kementerian / Lembaga',
+  identity:[
+   {label:'Nama kementerian/lembaga',value:'Kementerian Kesehatan (DUMMY)'},
+   {label:'Unit organisasi / deputi / direktorat',value:'Pusat Data dan Informasi (contoh)'},
+   {label:'Unit kerja / satuan kerja',value:'Tim Analitik Kesehatan (contoh)'},
+   {label:'Kode satuan kerja',value:'DUMMY-SATKER-002'},
+   {label:'Nama pimpinan unit kerja',value:'Dr. Sari Wibowo, Kepala Unit (dummy)'},
+   {label:'Bidang tugas',value:'Penelitian dan pengembangan'},
+   {label:'Alamat kantor',value:'Jl. Contoh Sehat No. 2, Jakarta (data dummy)'},
+   {label:'Dasar kewenangan / penugasan',value:'Surat tugas nomor DUMMY/002/2026.'}
+  ],
+  responsible:[
+   {label:'Nama lengkap',value:'Budi Santoso (DUMMY)'},
+   {label:'Jabatan',value:'Koordinator Data'},
+   {label:'Email kedinasan/perusahaan',value:'budi@example.invalid'},
+   {label:'Nomor telepon',value:'0800-0000-0002 (dummy)'}
+  ],
+  project:[
+   {label:'Nama proyek / use case AI',value:'Prediksi Risiko Kesehatan'},
+   {label:'Sektor penerapan (KBLI)',value:'KBLI 2'},
+   {label:'Tahapan pengembangan',value:'Uji coba / pilot'},
+   {label:'Jenis model AI',value:'Predictive Analytics'},
+   {label:'Deskripsi proyek dan tujuan',value:'Membangun dan mengevaluasi model prediksi untuk mendukung analisis kesehatan. Dataset pada contoh ini bersifat sintetis.'},
+   {label:'Rencana penggunaan GPU',value:'Pelatihan model, pengujian beberapa konfigurasi, dan evaluasi metrik.'}
+  ],
+  gpu:[
+   {label:'Paket GPU',value:'Paket Pro — 2 GPU A100 · 160 GB VRAM · 64 vCPU · 512 GB RAM'},
+   {label:'Kebutuhan storage',value:'2 TB'},
+   {label:'Durasi penggunaan',value:'6 bulan'},
+   {label:'Spesifikasi/kebutuhan tambahan',value:'Lingkungan Python terisolasi dan pencatatan eksperimen (contoh).'}
+  ],
+  datasets:[
+   {label:'Dataset AI Data Sandbox',value:'DS-KOM-002 — Ringkasan Kunjungan Layanan Kesehatan Primer Teranonimisasi (KBLI 2)'}
+  ],
+  documents:[
+   {label:'Surat penugasan / persetujuan pimpinan',value:'surat-tugas-dummy-002.pdf'},
+   {label:'Dokumen pendukung program/kegiatan',value:'program-dummy-002.pdf'},
+   {label:'Proposal / ringkasan proyek AI',value:'proposal-dummy-002.pdf'},
+   {label:'Dokumen spesifikasi kebutuhan GPU',value:'spesifikasi-gpu-dummy-002.pdf'},
+   {label:'Pernyataan penggunaan data',value:'Data sensitif yang telah di-masking'},
+   {label:'Pernyataan kebenaran data',value:'Disetujui (contoh)'}
+  ]
+ },
+ '003':{
+  title:'Model AI Bidang Kesehatan',
+  summary:'Contoh isian pengajuan oleh kategori Individu / Perorangan.',
+  category:'Individu / Perorangan',
+  identity:[
+   {label:'Nama lengkap',value:'Nadia Putri (DUMMY)'},
+   {label:'Email aktif',value:'nadia@example.invalid'},
+   {label:'Nomor telepon / WhatsApp',value:'0800-0000-0003 (dummy)'},
+   {label:'Profesi / status',value:'Mahasiswa'},
+   {label:'Afiliasi / institusi',value:'Universitas Contoh (dummy)'},
+   {label:'Provinsi domisili',value:'Jawa Barat (dummy)'},
+   {label:'Kabupaten / Kota domisili',value:'Kota Bandung (dummy)'},
+   {label:'Profil singkat / pengalaman terkait AI',value:'Mahasiswa yang mengerjakan riset machine learning untuk data kesehatan sintetis.'}
+  ],
+  responsible:[
+   {label:'Nama lengkap',value:'Nadia Putri (DUMMY)'},
+   {label:'Jabatan',value:'Pemohon / Peneliti'},
+   {label:'Email kedinasan/perusahaan',value:'nadia@example.invalid'},
+   {label:'Nomor telepon',value:'0800-0000-0003 (dummy)'}
+  ],
+  project:[
+   {label:'Nama proyek / use case AI',value:'Model AI Bidang Kesehatan'},
+   {label:'Sektor penerapan (KBLI)',value:'KBLI 2'},
+   {label:'Tahapan pengembangan',value:'Riset / eksplorasi'},
+   {label:'Jenis model AI',value:'Computer Vision'},
+   {label:'Deskripsi proyek dan tujuan',value:'Menguji model klasifikasi pada data sintetis dan mendokumentasikan hasil eksperimen.'},
+   {label:'Rencana penggunaan GPU',value:'Pelatihan model, eksperimen parameter, dan evaluasi pada dataset sintetis.'}
+  ],
+  gpu:[
+   {label:'Paket GPU',value:'Paket Starter — 1 GPU L40 · 48 GB VRAM · 16 vCPU · 64 GB RAM'},
+   {label:'Kebutuhan storage',value:'1 TB'},
+   {label:'Durasi penggunaan',value:'2 bulan'},
+   {label:'Spesifikasi/kebutuhan tambahan',value:'PyTorch dan ruang penyimpanan untuk checkpoint model (contoh).'}
+  ],
+  datasets:[
+   {label:'Dataset AI Data Sandbox',value:'DS-KOM-008 — Surveilans Gizi Anak, Imunisasi & Kapasitas Faskes Rujukan (KBLI 2)'}
+  ],
+  documents:[
+   {label:'CV / portofolio terkait AI',value:'portofolio-dummy-003.pdf'},
+   {label:'Surat pengantar dari afiliasi',value:'surat-pengantar-dummy-003.pdf'},
+   {label:'Proposal / ringkasan proyek AI',value:'proposal-dummy-003.pdf'},
+   {label:'Dokumen spesifikasi kebutuhan GPU',value:'spesifikasi-gpu-dummy-003.pdf'},
+   {label:'Pernyataan penggunaan data',value:'Data publik'},
+   {label:'Pernyataan kebenaran data',value:'Disetujui (contoh)'}
+  ]
+ }
+};
+const proposalDialog=document.getElementById('proposalDialog');
+const validatorProposalActions=document.getElementById('validatorProposalActions');
+const validatorProposalDecisionNote=document.getElementById('validatorProposalDecisionNote');
+const validatorRejectionDialog=document.getElementById('validatorRejectionDialog');
+const validatorRejectionForm=document.getElementById('validatorRejectionForm');
+const validatorRejectionReason=document.getElementById('validatorRejectionReason');
+const validatorRejectionFeedback=document.getElementById('validatorRejectionFeedback');
+let currentProposalId=null;
+let pendingValidatorRejectionId=null;
+function updateValidatorProposalActions(){
+ const state=currentProposalId?applicationReviewStates[currentProposalId]:null;
+ const canDecide=accountSwitcher.value==='validator'&&state&&state.decision==='accepted'&&state.validation==='pending';
+ validatorProposalActions.hidden=!canDecide;
+ const isRejected=state&&state.validation==='rejected';
+ validatorProposalDecisionNote.hidden=!isRejected;
+ validatorProposalDecisionNote.textContent=isRejected?`Pengajuan ditolak oleh Validator. Alasan: ${state.validationNote}`:'';
+}
+function renderProposalSections(proposal){
+ const content=document.getElementById('proposalContent');
+ content.replaceChildren();
+ [
+  {title:'Identitas Pemohon',fields:[{label:'Kategori pemohon',value:proposal.category},...proposal.identity]},
+  {title:'Penanggung Jawab',fields:proposal.responsible},
+  {title:'Informasi Proyek AI',fields:proposal.project},
+  {title:'Kebutuhan GPU',fields:proposal.gpu},
+  {title:'Data yang Digunakan',fields:proposal.datasets||[{label:'Dataset AI Data Sandbox',value:'Tidak ada dataset katalog dipilih'}]},
+  {title:'Dokumen dan Pernyataan',fields:proposal.documents}
+ ].forEach(section=>{
+  const sectionElement=document.createElement('section');
+  sectionElement.className='proposal-preview-section';
+  const heading=document.createElement('h3');
+  heading.textContent=section.title;
+  const details=document.createElement('dl');
+  details.className='proposal-data-list';
+  section.fields.forEach(field=>{
+   const item=document.createElement('div');
+   const term=document.createElement('dt');
+   term.textContent=field.label;
+   const description=document.createElement('dd');
+   description.textContent=field.value;
+   item.append(term,description);
+   details.append(item);
+  });
+  sectionElement.append(heading,details);
+  content.append(sectionElement);
+ });
+}
+document.querySelectorAll('[data-view-proposal]').forEach(button=>button.addEventListener('click',()=>{
+ const proposal=proposalSamples[button.dataset.viewProposal];
+ if(!proposal)return;
+ currentProposalId=button.dataset.viewProposal;
+ document.getElementById('proposalDialogSubtitle').textContent=`Proposal Pengajuan Penggunaan GPU #${button.dataset.viewProposal}`;
+ document.getElementById('proposalProjectTitle').textContent=proposal.title;
+ document.getElementById('proposalProjectSummary').textContent=proposal.summary;
+ renderProposalSections(proposal);
+ updateValidatorProposalActions();
+ proposalDialog.showModal();
+}));
+document.getElementById('approveValidatorProposal').addEventListener('click',()=>{
+ const state=applicationReviewStates[currentProposalId];
+ if(!state||accountSwitcher.value!=='validator'||state.decision!=='accepted'||state.validation!=='pending')return;
+ state.validation='accepted';
+ updateApplicationReview(currentProposalId,state.decision,state.note);
+ proposalDialog.close();
+});
+document.getElementById('rejectValidatorProposal').addEventListener('click',()=>{
+ const state=applicationReviewStates[currentProposalId];
+ if(!state||accountSwitcher.value!=='validator'||state.decision!=='accepted'||state.validation!=='pending')return;
+ pendingValidatorRejectionId=currentProposalId;
+ validatorRejectionForm.reset();
+ validatorRejectionReason.setCustomValidity('');
+ validatorRejectionFeedback.hidden=true;
+ proposalDialog.close();
+ validatorRejectionDialog.showModal();
+ validatorRejectionReason.focus();
+});
+function cancelValidatorRejection(){
+ validatorRejectionDialog.close();
+ pendingValidatorRejectionId=null;
+ validatorRejectionForm.reset();
+ validatorRejectionReason.setCustomValidity('');
+ validatorRejectionFeedback.hidden=true;
+ if(currentProposalId)proposalDialog.showModal();
+}
+validatorRejectionReason.addEventListener('input',()=>validatorRejectionReason.setCustomValidity(''));
+document.getElementById('closeValidatorRejectionDialog').addEventListener('click',cancelValidatorRejection);
+document.getElementById('cancelValidatorRejection').addEventListener('click',cancelValidatorRejection);
+validatorRejectionDialog.addEventListener('cancel',event=>{
+ event.preventDefault();
+ cancelValidatorRejection();
+});
+validatorRejectionDialog.addEventListener('click',event=>{
+ if(event.target===validatorRejectionDialog)cancelValidatorRejection();
+});
+validatorRejectionForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ const reason=validatorRejectionReason.value.trim();
+ if(!reason){
+  validatorRejectionReason.setCustomValidity('Tuliskan alasan penolakan sebelum mengirim.');
+  validatorRejectionReason.reportValidity();
+  return;
+ }
+ const state=applicationReviewStates[pendingValidatorRejectionId];
+ if(!state||accountSwitcher.value!=='validator'||state.decision!=='accepted'||state.validation!=='pending'){
+  validatorRejectionFeedback.textContent='Pengajuan tidak lagi menunggu validasi. Tutup dialog dan periksa kembali antrean.';
+  validatorRejectionFeedback.hidden=false;
+  return;
+ }
+ state.validation='rejected';
+ state.validationNote=reason;
+ updateApplicationReview(pendingValidatorRejectionId,state.decision,state.note);
+ pendingValidatorRejectionId=null;
+ validatorRejectionDialog.close();
+ if(proposalDialog.open)proposalDialog.close();
+});
+document.getElementById('closeProposalDialog').addEventListener('click',()=>proposalDialog.close());
+document.getElementById('closeProposalDialogFooter').addEventListener('click',()=>proposalDialog.close());
+proposalDialog.addEventListener('click',event=>{if(event.target===proposalDialog)proposalDialog.close();});
+let managedUsers=[
+ {id:'1',name:'Pengguna Sandbox',email:'—',role:'Pemohon GPU',status:'Aktif'},
+ {id:'2',name:'Admin Sandbox',email:'—',role:'Administrator',status:'Aktif'},
+ {id:'3',name:'Reviewer Sandbox',email:'—',role:'Reviewer',status:'Aktif'}
+];
+let nextManagedUserId=4;
+let deletingUserId=null;
+const managedUsersBody=document.getElementById('managedUsersBody');
+const userDialog=document.getElementById('userDialog');
+const userForm=document.getElementById('userForm');
+const deleteUserDialog=document.getElementById('deleteUserDialog');
+function renderManagedUsers(){
+ managedUsersBody.replaceChildren();
+ document.getElementById('managedUserCount').textContent=`${managedUsers.length} user`;
+ if(managedUsers.length===0){
+  const row=document.createElement('tr');
+  const cell=document.createElement('td');
+  cell.colSpan=5;
+  cell.textContent='Belum ada user.';
+  row.append(cell);
+  managedUsersBody.append(row);
+  return;
+ }
+ managedUsers.forEach(user=>{
+  const row=document.createElement('tr');
+  [user.name,user.email,user.role].forEach(value=>{
+   const cell=document.createElement('td');
+   cell.textContent=value;
+   row.append(cell);
+  });
+  const statusCell=document.createElement('td');
+  const status=document.createElement('span');
+  status.className=`pill ${user.status==='Aktif'?'status-complete':'status-processing'}`;
+  status.textContent=user.status;
+  statusCell.append(status);
+  row.append(statusCell);
+  const actionsCell=document.createElement('td');
+  const actions=document.createElement('div');
+  actions.className='user-actions';
+  const editButton=document.createElement('button');
+  editButton.type='button';
+  editButton.className='btn secondary';
+  editButton.dataset.userAction='edit';
+  editButton.dataset.userId=user.id;
+  editButton.textContent='Ubah';
+  const deleteButton=document.createElement('button');
+  deleteButton.type='button';
+  deleteButton.className='btn danger';
+  deleteButton.dataset.userAction='delete';
+  deleteButton.dataset.userId=user.id;
+  deleteButton.textContent='Hapus';
+  actions.append(editButton,deleteButton);
+  actionsCell.append(actions);
+  row.append(actionsCell);
+  managedUsersBody.append(row);
+ });
+}
+document.getElementById('openUserDialog').addEventListener('click',()=>{
+ userForm.reset();
+ document.getElementById('userRecordId').value='';
+ document.getElementById('userDialogTitle').textContent='Tambah User';
+ userDialog.showModal();
+});
+document.getElementById('closeUserDialog').addEventListener('click',()=>userDialog.close());
+document.getElementById('cancelUserDialog').addEventListener('click',()=>userDialog.close());
+managedUsersBody.addEventListener('click',event=>{
+ const button=event.target.closest('button[data-user-action]');
+ if(!button)return;
+ const user=managedUsers.find(item=>item.id===button.dataset.userId);
+ if(!user)return;
+ if(button.dataset.userAction==='edit'){
+  document.getElementById('userRecordId').value=user.id;
+  document.getElementById('userName').value=user.name;
+  document.getElementById('userEmail').value=user.email==='—'?'':user.email;
+  document.getElementById('userRole').value=user.role;
+  document.getElementById('userStatus').value=user.status;
+  document.getElementById('userDialogTitle').textContent='Ubah User';
+  userDialog.showModal();
+  return;
+ }
+ deletingUserId=user.id;
+ document.getElementById('deleteUserCopy').textContent=`User "${user.name}" akan dihapus dari daftar.`;
+ deleteUserDialog.showModal();
+});
+userForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ if(!userForm.reportValidity())return;
+ const recordId=document.getElementById('userRecordId').value;
+ const user={
+  id:recordId||String(nextManagedUserId++),
+  name:document.getElementById('userName').value.trim(),
+  email:document.getElementById('userEmail').value.trim()||'—',
+  role:document.getElementById('userRole').value,
+  status:document.getElementById('userStatus').value
+ };
+ if(recordId){
+  const index=managedUsers.findIndex(item=>item.id===recordId);
+  if(index!==-1)managedUsers[index]=user;
+ }else{
+  managedUsers.push(user);
+ }
+ userDialog.close();
+ userForm.reset();
+ renderManagedUsers();
+ renderApplicantIdentity();
+});
+document.getElementById('closeDeleteUserDialog').addEventListener('click',()=>deleteUserDialog.close());
+document.getElementById('cancelDeleteUser').addEventListener('click',()=>deleteUserDialog.close());
+document.getElementById('confirmDeleteUser').addEventListener('click',()=>{
+ if(deletingUserId===null)return;
+ managedUsers=managedUsers.filter(user=>user.id!==deletingUserId);
+ deletingUserId=null;
+ deleteUserDialog.close();
+ renderManagedUsers();
+ renderApplicantIdentity();
+});
+
+// =========================================================================
+// INTEGRASI DATASET YANG DISETUJUI SESUAI SEKTOR KBLI -> PENGAJUAN GPU -> NOTEBOOK
+// =========================================================================
+let approvedDatasets=[];
+let selectedGpuDatasetIds=[];
+let activeNotebookDatasetIds=[];
+let activeReviewApplicationId=null;
+const applicationDatasetsMap={
+ '002':['DS-KOM-002'],
+ '003':['DS-KOM-008']
+};
+const fallbackDatasetCatalog={
+ 'DS-KOM-001':{
+  id:'DS-KOM-001',
+  title:'Korpus Paralel Bahasa Daerah & Indonesia (NusaLeksikon)',
+  kbliSector:'KBLI 1',
+  keyId:'KEY-9012',
+  scope:'Read-Only API',
+  expiresAt:'2027-05-02',
+  maskedToken:'djed_live_nlx_••••••••••••7f9a',
+  fullToken:'djed_live_nlx_94a8b120c3e7d551092a7f9a'
+ },
+ 'DS-KOM-002':{
+  id:'DS-KOM-002',
+  title:'Ringkasan Kunjungan Layanan Kesehatan Primer Teranonimisasi',
+  kbliSector:'KBLI 2',
+  keyId:'KEY-9015',
+  scope:'Read-Only API',
+  expiresAt:'2027-05-17',
+  maskedToken:'djed_live_ksk_••••••••••••4c2e',
+  fullToken:'djed_live_ksk_73c1f09b2a44e8109d6f4c2e'
+ },
+ 'DS-KOM-008':{
+  id:'DS-KOM-008',
+  title:'Surveilans Gizi Anak, Imunisasi & Kapasitas Faskes Rujukan',
+  kbliSector:'KBLI 2',
+  keyId:'KEY-9018',
+  scope:'Read-Only API',
+  expiresAt:'2027-05-18',
+  maskedToken:'djed_live_gzk_••••••••••••8a1b',
+  fullToken:'djed_live_gzk_51b2d84e90c3f7142e8a1b'
+ }
+};
+function resolveApprovedDataset(id){
+ return approvedDatasets.find(ds=>ds.id===id)||fallbackDatasetCatalog[id]||null;
+}
+function activateApplicationDatasets(applicationId){
+ activeReviewApplicationId=applicationId;
+ if(Object.prototype.hasOwnProperty.call(applicationDatasetsMap,applicationId)){
+  activeNotebookDatasetIds=[...applicationDatasetsMap[applicationId]];
+ }
+ requestApprovedDatasets();
+ renderNotebookSelectedDatasets();
+}
+const sektorProyekSelect=document.getElementById('sektorProyekSelect');
+const gpuDataSelectionHost=document.getElementById('gpuDataSelectionHost');
+const notebookGpuDatasets=document.getElementById('notebookGpuDatasets');
+
+function escHtml(s){
+ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function redirectToDataSandboxSection(section,kbliSector){
+ accountSwitcher.value='user';
+ syncAccountProfileUI('user');
+ showView('catalog');
+ setDataCatalogSection(section,true,{fromGpuStep5:true,...(kbliSector?{kbliSector}:{})});
+}
+
+function renderGpuDataSelection(){
+ const selectedKbli=sektorProyekSelect.value;
+ if(!selectedKbli){
+  selectedGpuDatasetIds=[];
+  gpuDataSelectionHost.innerHTML=`
+   <div class="approved-empty" role="status">
+    Pilih <strong>Tambah Data Sendiri</strong> untuk mengunggah dataset baru, atau buka <strong>Katalog Dataset</strong> untuk memilih maupun mengajukan akses dataset yang sudah tersedia.
+   </div>
+   <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px">
+    <button type="button" class="btn primary" id="goToSubmitDataBtn">Tambah Data Sendiri</button>
+    <button type="button" class="btn secondary" id="goToCatalogBtn">Ke Katalog Dataset</button>
+   </div>
+  `;
+  document.getElementById('goToSubmitDataBtn').addEventListener('click',()=>redirectToDataSandboxSection('submit-data',''));
+  document.getElementById('goToCatalogBtn').addEventListener('click',()=>redirectToDataSandboxSection('catalog',''));
+  return;
+ }
+
+ const matching=approvedDatasets.filter(ds=>ds.kbliSector===selectedKbli);
+ selectedGpuDatasetIds=selectedGpuDatasetIds.filter(id=>matching.some(ds=>ds.id===id));
+
+ if(matching.length===0){
+  gpuDataSelectionHost.innerHTML=`
+   <div class="approved-empty" role="status">
+    Belum ada dataset aktif untuk sektor <strong>${escHtml(selectedKbli)}</strong>. Silakan tambahkan data sendiri atau cari dataset melalui Katalog Dataset.
+   </div>
+   <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px">
+    <button type="button" class="btn primary" id="goToSubmitDataBtn">Tambah Data Sendiri</button>
+    <button type="button" class="btn secondary" id="goToCatalogBtn">Ke Katalog Dataset</button>
+   </div>
+  `;
+  document.getElementById('goToSubmitDataBtn').addEventListener('click',()=>redirectToDataSandboxSection('submit-data',selectedKbli));
+  document.getElementById('goToCatalogBtn').addEventListener('click',()=>redirectToDataSandboxSection('catalog',selectedKbli));
+  return;
+ }
+
+ gpuDataSelectionHost.innerHTML=`
+  <div class="notice" style="margin-top:0">Menampilkan dataset aktif untuk sektor <strong>${escHtml(selectedKbli)}</strong>. Dataset yang Anda pilih di sini akan otomatis terhubung ke Jupyter Notebook setelah persetujuan dan pengisian Self-Assessment.</div>
+  <div class="gpu-data-checklist">
+   ${matching.map(ds=>{
+    const checked=selectedGpuDatasetIds.includes(ds.id)?'checked':'';
+    return `
+     <label class="gpu-data-option">
+      <input type="checkbox" name="gpu_selected_datasets" value="${escHtml(ds.id)}" ${checked}>
+      <div>
+       <strong>${escHtml(ds.id)} — ${escHtml(ds.title)}</strong>
+       <span>Sektor: ${escHtml(ds.kbliSector)} · Key: ${escHtml(ds.keyId)} · Scope: ${escHtml(ds.scope)} · Berlaku s.d. ${escHtml(ds.expiresAt)}</span>
+      </div>
+     </label>
+    `;
+   }).join('')}
+  </div>
+  <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+   <span class="hint">Butuh dataset lain pada sektor ini?</span>
+   <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <button type="button" class="btn secondary" id="goToSubmitDataBtn">Tambah Data Sendiri</button>
+    <button type="button" class="btn secondary" id="goToCatalogBtn">Ke Katalog Dataset</button>
+   </div>
+  </div>
+ `;
+
+ gpuDataSelectionHost.querySelectorAll('input[name="gpu_selected_datasets"]').forEach(cb=>{
+  cb.addEventListener('change',()=>{
+   selectedGpuDatasetIds=Array.from(gpuDataSelectionHost.querySelectorAll('input[name="gpu_selected_datasets"]:checked')).map(el=>el.value);
+   activeNotebookDatasetIds=[...selectedGpuDatasetIds];
+   activeReviewApplicationId=null;
+   renderNotebookSelectedDatasets();
+  });
+ });
+ document.getElementById('goToSubmitDataBtn').addEventListener('click',()=>redirectToDataSandboxSection('submit-data',selectedKbli));
+ document.getElementById('goToCatalogBtn').addEventListener('click',()=>redirectToDataSandboxSection('catalog',selectedKbli));
+}
+
+function renderNotebookSelectedDatasets(){
+ const targetIds=activeNotebookDatasetIds.length
+  ?activeNotebookDatasetIds
+  :(activeReviewApplicationId&&applicationDatasetsMap[activeReviewApplicationId]
+   ?applicationDatasetsMap[activeReviewApplicationId]
+   :selectedGpuDatasetIds);
+ const activeSelected=targetIds.map(resolveApprovedDataset).filter(Boolean);
+ if(activeSelected.length===0){
+  notebookGpuDatasets.innerHTML=`
+   <section class="dataset-card">
+    <h3>API Dataset Terhubung (Pengajuan GPU)</h3>
+    <p>Hanya dataset yang Anda pilih pada langkah <strong>5. Data yang Digunakan</strong> saat pengajuan GPU yang akan tampil di sini.</p>
+    <div class="approved-empty" role="status">Belum ada dataset yang dipilih saat pengajuan GPU.</div>
+   </section>
+  `;
+  return;
+ }
+
+ notebookGpuDatasets.innerHTML=`
+  <section class="dataset-card">
+   <h3>API Dataset yang Dipilih Saat Pengajuan GPU</h3>
+   <p>Gunakan endpoint dan API Key berikut untuk mengakses dataset yang telah Anda tentukan pada pengajuan penggunaan GPU.</p>
+   <div style="display:grid;gap:14px">
+    ${activeSelected.map((ds,idx)=>`
+     <div style="padding:13px 15px;border:1px solid #dce5ef;border-radius:8px;background:#fff">
+      <div style="font-size:13px;font-weight:700;color:var(--navy)">${escHtml(ds.id)} — ${escHtml(ds.title)}</div>
+      <div class="approved-api-meta" style="margin:4px 0 10px">${escHtml(ds.kbliSector)} · ${escHtml(ds.keyId)} · ${escHtml(ds.scope)} · Berlaku s.d. ${escHtml(ds.expiresAt)}</div>
+      <div class="approved-api-field" style="margin-bottom:8px">
+       <label>API Endpoint</label>
+       <div class="approved-api-input">
+        <code id="nbEndpoint_${idx}">https://data-gateway.djed-sandbox.go.id/v1/datasets/${escHtml(ds.id)}/records</code>
+        <button type="button" class="notebook-tool" data-copy-value="https://data-gateway.djed-sandbox.go.id/v1/datasets/${escHtml(ds.id)}/records">Salin Endpoint</button>
+       </div>
+      </div>
+      <div class="approved-api-field">
+       <label>API Key</label>
+       <div class="approved-api-input">
+        <code id="nbToken_${idx}">${escHtml(ds.maskedToken)}</code>
+        <button type="button" class="notebook-tool" data-copy-value="${escHtml(ds.fullToken)}">Salin API Key</button>
+       </div>
+      </div>
+     </div>
+    `).join('')}
+   </div>
+  </section>
+ `;
+
+ notebookGpuDatasets.querySelectorAll('[data-copy-value]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   const orig=btn.textContent;
+   copyToClipboard(btn.dataset.copyValue).then(()=>{btn.textContent='Tersalin ✓';},()=>{btn.textContent='Gagal menyalin';}).finally(()=>setTimeout(()=>{btn.textContent=orig;},1600));
+  });
+ });
+}
+
+sektorProyekSelect.addEventListener('change',renderGpuDataSelection);
+
+function requestApprovedDatasets(){
+ if(dataCatalogFrame.contentWindow)dataCatalogFrame.contentWindow.postMessage({type:'data-sandbox:request-approved-datasets'},dataCatalogTargetOrigin);
+}
+dataCatalogFrame.addEventListener('load',requestApprovedDatasets);
+function copyToClipboard(text){
+ if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text);
+ return new Promise((resolve,reject)=>{
+  const area=document.createElement('textarea');
+  area.value=text;
+  area.setAttribute('readonly','');
+  area.style.cssText='position:fixed;opacity:0;top:0;left:0';
+  document.body.append(area);
+  area.select();
+  try{document.execCommand('copy')?resolve():reject();}catch(error){reject(error);}
+  area.remove();
+ });
+}
+
+// =========================================================================
+// STEP 4: PAKET GPU
+// =========================================================================
+const paketGpuSummary=document.getElementById('paketGpuSummary');
+const gpuPackageOptions=Array.from(document.querySelectorAll('input[name="paket_gpu"]'));
+const gpuProviderOptions=Array.from(document.querySelectorAll('input[name="gpu_provider"]'));
+function updateGpuPackageSummary(){
+ const selectedOption=gpuPackageOptions.find(option=>option.checked);
+ const selectedProvider=gpuProviderOptions.find(option=>option.checked);
+ const summary=[];
+ if(selectedProvider)summary.push(`Penyedia: ${selectedProvider.parentElement.textContent.trim()}`);
+ if(selectedOption)summary.push(`Paket: ${selectedOption.dataset.packageName}`);
+ paketGpuSummary.hidden=summary.length===0;
+ paketGpuSummary.textContent=summary.join(' · ');
+}
+gpuPackageOptions.concat(gpuProviderOptions).forEach(option=>option.addEventListener('change',updateGpuPackageSummary));
+updateGpuPackageSummary();
+
+renderGpuDataSelection();
+renderNotebookSelectedDatasets();
+
+const reportDialog=document.getElementById('reportDialog');
+const pdfViewerDialog=document.getElementById('pdfViewerDialog');
+function openPdfViewer(reportId){
+ if(reportId!=='sample-001')return;
+ const preview=document.getElementById('samplePdfDocument');
+ document.getElementById('pdfViewerTitle').textContent='Laporan_Penggunaan_GPU_001_Contoh.pdf';
+ preview.hidden=false;
+ pdfViewerDialog.showModal();
+}
+document.querySelector('[data-report-id="sample-001"]').addEventListener('click',()=>openPdfViewer('sample-001'));
+document.getElementById('viewReport002').addEventListener('click',()=>openPdfViewer('002'));
+document.getElementById('closePdfViewer').addEventListener('click',()=>pdfViewerDialog.close());
+pdfViewerDialog.addEventListener('click',event=>{if(event.target===pdfViewerDialog)pdfViewerDialog.close();});
+document.getElementById('openReportDialog').addEventListener('click',()=>reportDialog.showModal());
+document.getElementById('openReportDialog003').addEventListener('click',()=>reportDialog.showModal());
+document.getElementById('closeReportDialog').addEventListener('click',()=>reportDialog.close());
+document.getElementById('cancelReportDialog').addEventListener('click',()=>reportDialog.close());
+reportDialog.addEventListener('click',event=>{if(event.target===reportDialog)reportDialog.close();});
+renderManagedUsers();
+const gpuForm=document.getElementById('gpuForm');
+const applicantIdentityDetails=document.getElementById('applicantIdentityDetails');
+function renderApplicantIdentity(){
+ if(!applicantIdentityDetails)return;
+ applicantIdentityDetails.replaceChildren();
+ const user=accountSwitcher.value==='user'
+  ?managedUsers.find(item=>item.id==='1'&&item.role==='Pemohon GPU'&&item.status==='Aktif')
+  :null;
+ if(!user){
+  const empty=document.createElement('div');
+  empty.className='identity-record-empty';
+  empty.textContent='Data profil pemohon tidak tersedia untuk akun aktif.';
+  applicantIdentityDetails.append(empty);
+  return;
+ }
+ [
+  ['Nama pemohon',user.name],
+  ['Email',user.email],
+  ['Peran akun',user.role],
+  ['Status akun',user.status]
+ ].forEach(([label,value])=>{
+  const item=document.createElement('div');
+  item.className='identity-record-item';
+  const term=document.createElement('dt');
+  term.textContent=label;
+  const description=document.createElement('dd');
+  description.textContent=value||'Belum tersedia';
+  item.append(term,description);
+  applicantIdentityDetails.append(item);
+ });
+}
+renderApplicantIdentity();
+const formTabs=Array.from(document.querySelectorAll('.steps [data-tab-target]'));
+const formTabPanels=Array.from(document.querySelectorAll('.form-tab-panel'));
+let activeFormTab='identitySection';
+function setActiveFormTab(panelId,scrollToPanel=true){
+ const activePanel=formTabPanels.find(panel=>panel.id===panelId);
+ if(!activePanel)return;
+ activeFormTab=panelId;
+ formTabPanels.forEach(panel=>panel.hidden=panel!==activePanel);
+ formTabs.forEach(tab=>{
+  const active=tab.getAttribute('aria-controls')===panelId;
+  tab.classList.toggle('active',active);
+  tab.setAttribute('aria-selected',String(active));
+  tab.tabIndex=active?0:-1;
+ });
+ if(panelId==='dataNeedsSection')renderGpuDataSelection();
+ if(scrollToPanel)activePanel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+formTabs.forEach((tab,index)=>{
+ tab.addEventListener('click',()=>setActiveFormTab(tab.dataset.tabTarget));
+ tab.addEventListener('keydown',event=>{
+  let nextIndex=index;
+  if(event.key==='ArrowRight')nextIndex=(index+1)%formTabs.length;
+  else if(event.key==='ArrowLeft')nextIndex=(index+formTabs.length-1)%formTabs.length;
+  else if(event.key==='Home')nextIndex=0;
+  else if(event.key==='End')nextIndex=formTabs.length-1;
+  else return;
+  event.preventDefault();
+  formTabs[nextIndex].focus();
+  setActiveFormTab(formTabs[nextIndex].dataset.tabTarget);
+ });
+});
+document.querySelectorAll('[data-tab-next],[data-tab-previous]').forEach(button=>button.addEventListener('click',()=>setActiveFormTab(button.dataset.tabNext||button.dataset.tabPrevious)));
+function activateTabForInvalidField(field){
+ const panel=field.closest('.form-tab-panel');
+ if(panel)setActiveFormTab(panel.id);
+ field.focus();
+ field.reportValidity();
+}
+function updateCategory(){
+ const docs={industry:document.getElementById('industryDocs'),gov:document.getElementById('govDocs'),individual:document.getElementById('individualDocs')};
+ for(const [type,section] of Object.entries(docs)){
+  const enabled=type==='industry';
+  section.classList.toggle('show',enabled);
+  section.querySelectorAll('input,select,textarea').forEach(el=>{el.disabled=!enabled;el.required=false;});
+ }
+ document.querySelector('[name="dok_spesifikasi"]').required=true;
+ document.getElementById('success').style.display='none';
+ document.getElementById('submitAfterCheckBox').style.display='none';
+ const submitSuccessNotice=document.getElementById('submitSuccessNotice');
+ submitSuccessNotice.style.display='none';
+ submitSuccessNotice.textContent='';
+}
+let nextUserApplicationNumber=4;
+const submitAfterCheckBox=document.getElementById('submitAfterCheckBox');
+const submitGpuApplicationBtn=document.getElementById('submitGpuApplicationBtn');
+const submitSuccessNotice=document.getElementById('submitSuccessNotice');
+gpuForm.addEventListener('submit',event=>{
+ event.preventDefault();
+ const invalidField=Array.from(gpuForm.elements).find(field=>field.willValidate&&!field.checkValidity());
+ if(invalidField){
+  activateTabForInvalidField(invalidField);
+  return;
+ }
+ submitSuccessNotice.style.display='none';
+ submitSuccessNotice.textContent='';
+ document.getElementById('success').style.display='block';
+ submitAfterCheckBox.style.display='flex';
+ document.getElementById('success').scrollIntoView({behavior:'smooth',block:'center'});
+});
+submitGpuApplicationBtn.addEventListener('click',()=>{
+ const invalidField=Array.from(gpuForm.elements).find(field=>field.willValidate&&!field.checkValidity());
+ if(invalidField){
+  activateTabForInvalidField(invalidField);
+  return;
+ }
+selectedGpuDatasetIds=Array.from(gpuDataSelectionHost.querySelectorAll('input[name="gpu_selected_datasets"]:checked')).map(el=>el.value);
+ activeNotebookDatasetIds=[...selectedGpuDatasetIds];
+ renderNotebookSelectedDatasets();
+ const appNo=String(nextUserApplicationNumber++).padStart(3,'0');
+ applicationDatasetsMap[appNo]=[...selectedGpuDatasetIds];
+ const projectTitle=(gpuForm.elements.nama_proyek?.value||'').trim()||'Pengajuan GPU Baru';
+ const kbliVal=sektorProyekSelect.value||'Belum dipilih';
+ const chosenDatasets=selectedGpuDatasetIds.map(resolveApprovedDataset).filter(Boolean);
+ const reviewList=document.getElementById('userReviewList');
+ if(reviewList){
+  const article=document.createElement('article');
+  article.className='review-item';
+  const datasetHtml=chosenDatasets.length
+   ? `<ul class="review-dataset-list">${chosenDatasets.map(ds=>`<li class="review-dataset-item">${escHtml(ds.id)} — ${escHtml(ds.title)} <span class="review-dataset-meta">(${escHtml(ds.kbliSector)})</span></li>`).join('')}</ul>`
+   : `<span class="review-dataset-meta">Tidak memilih dataset dari AI Data Sandbox</span>`;
+  article.innerHTML=`
+   <div class="review-info">
+    <h2>Pengajuan Penggunaan GPU #${appNo} — ${escHtml(projectTitle)}</h2>
+    <p>Pengajuan sedang ditinjau oleh Reviewer. (${escHtml(kbliVal)})</p>
+    <div class="review-dataset-box"><strong>Dataset yang digunakan:</strong>${datasetHtml}</div>
+   </div>
+   <div class="review-status"><span class="pill status-processing">Dalam proses pengajuan</span></div>
+  `;
+  reviewList.prepend(article);
+  const countLabel=document.getElementById('reviewCountLabel');
+  if(countLabel)countLabel.textContent=`${reviewList.children.length} pengajuan`;
+ }
+ submitAfterCheckBox.style.display='none';
+ submitSuccessNotice.textContent=`Pengajuan Penggunaan GPU #${appNo} berhasil disubmit dan masuk ke Hasil Review.`;
+ submitSuccessNotice.style.display='block';
+ submitSuccessNotice.scrollIntoView({behavior:'smooth',block:'center'});
+});
+gpuForm.addEventListener('reset',()=>setTimeout(()=>{
+ updateCategory();
+ updateGpuPackageSummary();
+ selectedGpuDatasetIds=[];
+ if(!activeReviewApplicationId)activeNotebookDatasetIds=[];
+ renderGpuDataSelection();
+ renderNotebookSelectedDatasets();
+ setActiveFormTab('identitySection',false);
+},0));
+updateCategory();
+setActiveFormTab(activeFormTab,false);
+</script>
+<script src="api-bridge.js"></script>
+</body></html>

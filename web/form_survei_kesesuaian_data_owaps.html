@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Self Assessment Penggunaan dan Pengolahan Data</title>
+  <style>
+    :root {
+      --navy:#12345a; --blue:#1769aa; --cyan:#eaf5fb; --line:#d8e1ea;
+      --text:#263445; --muted:#617286; --bg:#f4f7fa; --white:#fff;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:28px 16px; background:var(--bg); color:var(--text);
+      font:15px/1.55 Arial, Helvetica, sans-serif; }
+    .container { max-width:1000px; margin:auto; }
+    header { background:linear-gradient(120deg,#12345a,#1769aa); color:white;
+      padding:30px 32px; border-radius:14px 14px 0 0; }
+    header h1 { margin:0 0 8px; font-size:25px; }
+    header p { margin:0; opacity:.92; }
+    form { background:var(--white); padding:28px 32px 34px; border:1px solid var(--line);
+      border-top:0; border-radius:0 0 14px 14px; box-shadow:0 8px 28px #1836530d; }
+    .intro { background:var(--cyan); border-left:4px solid var(--blue); padding:13px 16px;
+      margin-bottom:24px; border-radius:6px; }
+    textarea {
+      width:100%; border:1px solid #bcc9d6; border-radius:7px; padding:11px 12px;
+      font:inherit; color:var(--text); background:#fff;
+    }
+    input:focus-visible, textarea:focus-visible { outline:2px solid #9bc9eb; border-color:var(--blue); }
+    .section { margin:28px 0 12px; padding-bottom:9px; border-bottom:2px solid var(--line); }
+    .section h2 { color:var(--navy); font-size:18px; margin:0 0 4px; }
+    .section p { margin:0; color:var(--muted); font-size:13px; }
+    fieldset.question { border:1px solid var(--line); border-radius:9px; padding:15px 17px 13px;
+      margin:12px 0; min-width:0; }
+    fieldset.question legend { font-weight:700; padding:0 5px; }
+    .qref { color:var(--muted); font-size:12px; font-weight:400; display:block; margin-top:3px; }
+    .options { display:flex; flex-wrap:wrap; gap:10px 22px; margin-top:11px; }
+    .options label { display:inline-flex; align-items:center; gap:7px; cursor:pointer; }
+    input[type="radio"] { accent-color:var(--blue); width:16px; height:16px; }
+    textarea { min-height:125px; resize:vertical; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:22px; }
+    button { border:0; border-radius:7px; padding:11px 18px; font-weight:700; cursor:pointer; font-size:14px; }
+    .primary { background:var(--blue); color:#fff; }
+    .secondary { background:#e8eef4; color:var(--navy); }
+    .footnote { color:var(--muted); font-size:12px; margin-top:18px; }
+    .risk-definitions { display:grid; gap:10px; margin:18px 0 22px; }
+    .risk-definition { padding:13px 15px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+    .risk-definition strong { display:block; color:var(--navy); margin-bottom:4px; }
+    .risk-definition p { margin:0; color:var(--muted); font-size:13px; }
+    .assessment-result { margin-top:22px; padding:18px; border:1px solid #a9c8df; border-radius:9px; background:#f2f8fc; }
+    .assessment-result h2 { margin:0 0 7px; color:var(--navy); font-size:18px; }
+    .assessment-result p { margin:0 0 10px; }
+    .assessment-result[hidden] { display:none; }
+    @media(max-width:650px) {
+      body { padding:12px 8px; } header, form { padding:22px 17px; }
+      .risk-definitions { grid-template-columns:1fr; }
+      header h1 { font-size:21px; }
+    }
+    @media print {
+      body { background:#fff; padding:0; }
+      header, form { box-shadow:none; }
+      .actions { display:none; }
+      fieldset.question { break-inside:avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Self Assessment Penggunaan dan Pengolahan Data</h1>
+    <p>Nilai kategori risiko penggunaan AI dan kesesuaian kontrol keamanan data serta proses pengolahannya.</p>
+  </header>
+  <form id="reviewForm" novalidate>
+    <div class="intro">
+      Penilaian mandiri ini membantu mengidentifikasi kategori risiko AI dan meninjau perlindungan data selama pengumpulan, penyimpanan, dan pengolahan. Jawab berdasarkan praktik yang berjalan saat ini.
+    </div>
+    <div class="section">
+      <h2>A. Penapisan Kategori Risiko</h2>
+      <p>Jawab tiga pertanyaan berikut untuk mengenali indikator risiko tidak dapat diterima dan risiko tinggi.</p>
+    </div>
+    <div class="risk-definitions">
+      <div class="risk-definition"><strong>Risiko tidak dapat diterima</strong><p>AI mengancam atau membahayakan keselamatan pengguna atau hak asasi manusia, dan/atau berdampak luas terhadap keamanan publik atau stabilitas nasional.</p></div>
+      <div class="risk-definition"><strong>Risiko tinggi</strong><p>AI menggunakan data pribadi bersifat spesifik menurut peraturan perundang-undangan, atau berdampak signifikan terhadap hak asasi manusia, keselamatan, atau layanan publik penting, maupun berpotensi menimbulkan kerugian serius jika terjadi kesalahan, penyalahgunaan, atau kegagalan sistem.</p></div>
+      <div class="risk-definition"><strong>Risiko rendah</strong><p>Penggunaan AI tidak memenuhi kriteria risiko tidak dapat diterima maupun risiko tinggi.</p></div>
+    </div>
+    <fieldset class="question"><legend>1. Apakah penggunaan AI dapat mengancam atau membahayakan keselamatan pengguna atau hak asasi manusia, dan/atau berdampak luas terhadap keamanan publik atau stabilitas nasional?</legend><div class="options">
+      <label><input type="radio" name="riskUnacceptable" value="yes" required> Ya</label><label><input type="radio" name="riskUnacceptable" value="no"> Tidak</label><label><input type="radio" name="riskUnacceptable" value="unknown"> Belum dapat ditentukan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>2. Apakah sistem AI menggunakan data pribadi bersifat spesifik sebagaimana diatur dalam peraturan perundang-undangan?</legend><span class="qref">Pertimbangkan seluruh sumber data, data turunan, dan data yang digunakan untuk pelatihan atau pengujian.</span><div class="options">
+      <label><input type="radio" name="riskSpecificData" value="yes" required> Ya</label><label><input type="radio" name="riskSpecificData" value="no"> Tidak</label><label><input type="radio" name="riskSpecificData" value="unknown"> Belum dapat ditentukan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>3. Apakah AI berdampak signifikan terhadap hak asasi manusia, keselamatan, atau layanan publik penting, atau dapat menyebabkan kerugian serius bagi individu/kelompok jika terjadi kesalahan, penyalahgunaan, atau kegagalan sistem?</legend><div class="options">
+      <label><input type="radio" name="riskSignificantImpact" value="yes" required> Ya</label><label><input type="radio" name="riskSignificantImpact" value="no"> Tidak</label><label><input type="radio" name="riskSignificantImpact" value="unknown"> Belum dapat ditentukan</label>
+    </div></fieldset>
+    <div class="section">
+      <h2>B. Penilaian Keamanan Data dan Pengolahan (Rujukan OWASP)</h2>
+      <p>Gunakan kontrol OWASP ASVS dan OWASP Top 10/API Security sebagai acuan teknis untuk menilai perlindungan data serta alur pemrosesan.</p>
+    </div>
+    <fieldset class="question"><legend>4. Apakah data yang dikumpulkan, disimpan, digunakan untuk melatih/menguji AI, dan dibagikan telah diinventarisasi serta diklasifikasikan?</legend><span class="qref">Rujukan: OWASP ASVS, Architecture and Data Protection. Pertimbangkan alur data dan tingkat sensitivitasnya.</span><div class="options">
+      <label><input type="radio" name="q4" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q4" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q4" value="no"> Belum sesuai</label><label><input type="radio" name="q4" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>5. Apakah tujuan dan dasar pemrosesan data telah ditetapkan, dan data yang digunakan dibatasi pada yang diperlukan?</legend><span class="qref">Verifikasi pembatasan tujuan dan minimisasi data sesuai ketentuan yang berlaku; OWASP menjadi acuan kontrol keamanan teknis, bukan penetapan dasar hukum.</span><div class="options">
+      <label><input type="radio" name="q5" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q5" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q5" value="no"> Belum sesuai</label><label><input type="radio" name="q5" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>6. Apakah sumber, asal-usul, izin/lisensi, dan perubahan data dapat ditelusuri serta integritas data dijaga?</legend><span class="qref">Rujukan: OWASP ASVS, data integrity. Cakup sumber internal, pihak ketiga, data publik, dan data untuk pelatihan AI.</span><div class="options">
+      <label><input type="radio" name="q6" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q6" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q6" value="no"> Belum sesuai</label><label><input type="radio" name="q6" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>7. Apakah data sensitif dilindungi saat disimpan dan dikirim, termasuk pengelolaan kunci atau rahasia yang aman?</legend><span class="qref">Rujukan: OWASP ASVS, Cryptography and Data Protection; OWASP Top 10, Cryptographic Failures.</span><div class="options">
+      <label><input type="radio" name="q7" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q7" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q7" value="no"> Belum sesuai</label><label><input type="radio" name="q7" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>8. Apakah data pribadi atau sensitif disamarkan atau diminimalkan ketika identitas langsung tidak diperlukan, khususnya pada pengembangan dan pengujian?</legend><span class="qref">Pertimbangkan masking, tokenisasi, pseudonimisasi, serta penggunaan data sintetis untuk lingkungan nonproduksi.</span><div class="options">
+      <label><input type="radio" name="q8" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q8" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q8" value="no"> Belum sesuai</label><label><input type="radio" name="q8" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>9. Apakah akses ke data dan fungsi pemrosesan dibatasi sesuai peran, kebutuhan kerja, dan prinsip hak akses minimum?</legend><span class="qref">Rujukan: OWASP ASVS Access Control; OWASP Top 10, Broken Access Control; OWASP API Security.</span><div class="options">
+      <label><input type="radio" name="q9" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q9" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q9" value="no"> Belum sesuai</label><label><input type="radio" name="q9" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>10. Apakah data dan masukan divalidasi serta perubahan/pemrosesan dijaga agar tidak dimanipulasi tanpa otorisasi?</legend><span class="qref">Rujukan: OWASP ASVS, input validation and data integrity; OWASP Top 10, Injection and Software/Data Integrity Failures.</span><div class="options">
+      <label><input type="radio" name="q10" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q10" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q10" value="no"> Belum sesuai</label><label><input type="radio" name="q10" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>11. Apakah data pribadi/sensitif dicegah agar tidak bocor melalui log, URL, pesan kesalahan, keluaran, atau dataset hasil pemrosesan?</legend><span class="qref">Rujukan: OWASP ASVS, Data Protection and Error Handling; OWASP Top 10, Security Logging and Monitoring Failures.</span><div class="options">
+      <label><input type="radio" name="q11" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q11" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q11" value="no"> Belum sesuai</label><label><input type="radio" name="q11" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>12. Apakah penggunaan layanan pihak ketiga, cloud, atau API yang menerima data telah dibatasi dan dilindungi dengan kontrol akses serta pengamanan yang sesuai?</legend><span class="qref">Petakan jenis data yang dikirim, tujuan, akses penyedia, dan tanggung jawab perlindungan data.</span><div class="options">
+      <label><input type="radio" name="q12" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q12" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q12" value="no"> Belum sesuai</label><label><input type="radio" name="q12" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>13. Apakah masa penyimpanan dan prosedur penghapusan data telah ditetapkan, termasuk salinan, cadangan, cache, dan data pada pihak ketiga?</legend><span class="qref">Selaraskan retensi dan penghapusan dengan tujuan pemrosesan serta kewajiban yang berlaku.</span><div class="options">
+      <label><input type="radio" name="q13" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q13" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q13" value="no"> Belum sesuai</label><label><input type="radio" name="q13" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <fieldset class="question"><legend>14. Apakah akses dan perubahan data penting dipantau, dan tersedia prosedur penanganan insiden kebocoran atau penyalahgunaan data?</legend><span class="qref">Rujukan: OWASP ASVS, Security Logging and Monitoring; pastikan pencatatan tidak menyimpan data sensitif secara berlebihan.</span><div class="options">
+      <label><input type="radio" name="q14" value="yes" required> Sudah sesuai</label><label><input type="radio" name="q14" value="partial"> Sebagian sesuai</label><label><input type="radio" name="q14" value="no"> Belum sesuai</label><label><input type="radio" name="q14" value="na"> Tidak relevan</label>
+    </div></fieldset>
+    <p id="submitFeedback" class="footnote" role="status" hidden></p>
+    <div class="actions">
+      <button class="primary" type="submit">Lihat Hasil Self Assessment</button>
+      <button class="secondary" type="reset">Ulangi Penilaian</button>
+    </div>
+    <div id="assessmentResult" class="assessment-result" role="status" aria-live="polite" hidden>
+      <h2 id="assessmentCategory"></h2>
+      <p id="assessmentExplanation"></p>
+      <p class="footnote">Kategori ini adalah penyaringan awal berdasarkan jawaban risiko, bukan penetapan hukum. Kategori rendah tidak berarti kontrol keamanan telah terpenuhi; tinjau juga jawaban OWASP dan lakukan penilaian lanjutan jika masih ada ketidakpastian.</p>
+      <div class="actions"><button id="continueToPlatform" class="primary" type="button">Lanjutkan ke Platform Komputasi</button></div>
+    </div>
+    <p class="footnote">OWASP menjadi acuan teknis keamanan aplikasi, bukan sertifikasi kepatuhan atau penetapan dasar hukum. Pastikan pemrosesan data pribadi juga dinilai terhadap peraturan yang berlaku.</p>
+  </form>
+</div>
+<script>
+const reviewForm=document.getElementById('reviewForm');
+const submitFeedback=document.getElementById('submitFeedback');
+const assessmentResult=document.getElementById('assessmentResult');
+reviewForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const unanswered=Array.from(reviewForm.querySelectorAll('fieldset.question')).find(question=>!question.querySelector('input[type="radio"]:checked'));
+  if(unanswered){
+    submitFeedback.textContent='Jawab semua pertanyaan sebelum melihat hasil self assessment.';
+    submitFeedback.hidden=false;
+    unanswered.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  const unacceptableRisk=reviewForm.elements.riskUnacceptable.value;
+  const specificDataRisk=reviewForm.elements.riskSpecificData.value;
+  const significantImpactRisk=reviewForm.elements.riskSignificantImpact.value;
+  let category;
+  let explanation;
+  if(unacceptableRisk==='yes'){
+    category='Risiko tidak dapat diterima';
+    explanation='Jawaban menunjukkan potensi ancaman terhadap keselamatan, hak asasi manusia, keamanan publik, atau stabilitas nasional. Hentikan penggunaan sampai risiko tersebut ditinjau dan ditangani oleh pihak yang berwenang.';
+  }else if(unacceptableRisk==='unknown'){
+    category='Kategori risiko belum dapat ditentukan';
+    explanation='Kriteria risiko tidak dapat diterima belum dapat dipastikan. Selesaikan penilaian tersebut terlebih dahulu; jawaban “Ya” pada penggunaan data pribadi spesifik atau dampak signifikan juga menunjukkan indikator risiko tinggi.';
+  }else if(specificDataRisk==='yes'||significantImpactRisk==='yes'){
+    category='Risiko tinggi';
+    explanation='Jawaban menunjukkan penggunaan data pribadi spesifik dan/atau dampak signifikan atau potensi kerugian serius. Terapkan pengamanan yang sesuai dan lakukan penilaian risiko lebih mendalam sebelum penggunaan.';
+  }else if(specificDataRisk==='unknown'||significantImpactRisk==='unknown'){
+    category='Kategori risiko belum dapat ditentukan';
+    explanation='Terdapat kriteria risiko tinggi yang belum dapat dipastikan. Lengkapi informasi penggunaan data pribadi spesifik dan dampak sistem sebelum menetapkan kategori.';
+  }else{
+    category='Risiko rendah';
+    explanation='Berdasarkan jawaban, kriteria risiko tidak dapat diterima maupun risiko tinggi tidak teridentifikasi. Pastikan seluruh kontrol keamanan dan pengolahan data tetap ditinjau.';
+  }
+  document.getElementById('assessmentCategory').textContent=category;
+  document.getElementById('assessmentExplanation').textContent=explanation;
+  submitFeedback.hidden=true;
+  assessmentResult.hidden=false;
+  assessmentResult.scrollIntoView({behavior:'smooth',block:'center'});
+  window.AKP&&AKP.call('POST','/api/surveys/assessment',{answers:Object.fromEntries(new FormData(reviewForm))}).then(r=>{if(r.status===201){document.getElementById('assessmentCategory').textContent=r.data.category;document.getElementById('assessmentExplanation').textContent=r.data.explanation;AKP.toast('survey-service: '+r.data.category+' → event survey.submitted')}});
+});
+reviewForm.addEventListener('reset',()=>{
+  submitFeedback.hidden=true;
+  assessmentResult.hidden=true;
+});
+document.getElementById('continueToPlatform').addEventListener('click',()=>{
+  if(window.parent!==window)window.parent.postMessage({type:'data-compliance-form-submitted'},'*');
+});
+</script>
+<script src="api-bridge.js"></script>
+</body>
+</html>

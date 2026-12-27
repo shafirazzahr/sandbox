@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Console — Platform AI Ekosistem KA Nasional (Microservices)</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#18202b;--mut:#64707e;--bd:#dde2e8;--pri:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#171e27;--tx:#e6ebf1;--mut:#93a0ae;--bd:#2a3340;--pri:#6ea0ff;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);background:var(--card);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:16px;margin:0}h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;padding:16px 20px;max-width:1500px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;min-width:0}
+.wide{grid-column:1/-1}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:5px 10px;cursor:pointer}button.s{background:transparent;color:var(--pri);border:1px solid var(--bd)}
+button.on{outline:2px solid var(--pri)}
+input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;width:100%;margin:2px 0 6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:none}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;border:1px solid var(--bd);font-size:12px;margin:2px}
+.up{color:var(--ok)}.down{color:var(--bad)}.m{color:var(--mut);font-size:12px}
+.item{border-top:1px solid var(--bd);padding:7px 0}.item:first-child{border-top:0}
+code{font:12px ui-monospace,monospace;word-break:break-all}.log{max-height:230px;overflow:auto}
+.st{font-weight:600}.st.PROVISIONED,.st.COMPLETED{color:var(--ok)}.st.REJECTED{color:var(--bad)}.st.SUBMITTED,.st.UNDER_VALIDATION,.st.APPROVED{color:var(--warn)}
+a{color:var(--pri)}
+</style></head><body>
+<header><div><h1>Platform AI Pengelolaan Ekosistem KA Nasional</h1><div class="m">Console demo microservices · semua panggilan lewat API Gateway :8080 · <a href="/legacy/index.html">prototipe UI lama</a> (<a href="/legacy/form_survei_kesesuaian_data_owaps.html">OWASP</a>, <a href="/legacy/GPU_Sharing___Survei_Kepuasan_Pengguna.html">survei</a>)</div></div>
+<div class="row" id="logins"></div></header>
+<main>
+<section class="card wide"><h2>Arsitektur: status layanan &amp; event broker</h2><div id="health"></div><div id="broker" class="m"></div></section>
+<section class="card"><h2>1 · Ajukan penggunaan GPU <span class="m">(peran: pemohon)</span></h2>
+ <input id="f_title" placeholder="Judul, mis. Model prediksi keterlambatan KA"><textarea id="f_purpose" rows="2" placeholder="Tujuan penggunaan"></textarea>
+ <div class="row"><label>GPU<input id="f_gpu" type="number" min="1" value="2"></label><label>Kuota jam<input id="f_hours" type="number" min="1" value="96"></label></div>
+ <div class="m">Dataset (divalidasi sinkron ke catalog-service)</div><div id="datasets"></div><button onclick="submitReq()">Kirim pengajuan</button> <span id="f_msg" class="m"></span></section>
+<section class="card"><h2>2 · Pengajuan &amp; workflow</h2><div id="requests" class="log" style="max-height:340px"></div></section>
+<section class="card"><h2>3 · Alokasi &amp; reservasi GPU</h2><div id="alloc"></div>
+ <div class="row"><input id="r_start" type="date"><input id="r_days" type="number" min="1" max="30" value="1"><input id="r_gpu" type="number" min="1" value="1"><button onclick="reserve()">Reservasi</button></div>
+ <div id="rsv"></div><div class="row"><input id="j_name" value="train-model"><button class="s" onclick="addJob()">Kirim job</button></div><div id="jobs"></div></section>
+<section class="card"><h2>4 · Kredensial API dataset</h2><div id="tokens"></div></section>
+<section class="card"><h2>5 · Notifikasi <span class="m">(asinkron)</span></h2><div id="notifs" class="log"></div></section>
+<section class="card"><h2>6 · Event bus terbaru</h2><div id="events" class="log"></div></section>
+<section class="card wide"><h2>Log panggilan API (via gateway)</h2><div id="calls" class="log m"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const USERS=[['Pemohon','pemohon@kai.example','pemohon123'],['Reviewer','reviewer@kai.example','reviewer123'],['Validator','validator@kai.example','validator123'],['Admin','admin@kai.example','admin123']];
+let me=null,calls=[];
+async function api(m,p,b){const t0=performance.now();let r,d;try{r=await fetch(p,{method:m,headers:{'content-type':'application/json',...(localStorage.akp_token?{authorization:'Bearer '+localStorage.akp_token}:{})},body:b?JSON.stringify(b):undefined});d=await r.json().catch(()=>null)}catch(e){r={status:0,headers:new Headers()};d={error:'jaringan'}}
+ calls.unshift(`${m} ${p} → ${r.status} · ${Math.round(performance.now()-t0)}ms · ${r.headers.get('x-correlation-id')||''}`);calls=calls.slice(0,14);$('calls').innerHTML=calls.map(esc).join('<br>');
+ if(r.status===401&&localStorage.akp_token){delete localStorage.akp_token;me=null}return{s:r.status,d}}
+$('logins').innerHTML=USERS.map(([n,e,p])=>`<button class="s" data-e="${e}" onclick="login('${e}','${p}')">${n}</button>`).join('');
+async function login(e,p){const r=await api('POST','/api/auth/login',{email:e,password:p});if(r.s!==200)return alert(r.d?.error);localStorage.akp_token=r.d.token;me=r.d.user;refresh()}
+function mark(){document.querySelectorAll('#logins button').forEach(b=>b.classList.toggle('on',me&&b.dataset.e===me.email))}
+async function loadDatasets(){const r=await api('GET','/api/catalog/datasets');if(r.s!==200)return;$('datasets').innerHTML=r.d.map(d=>`<label style="display:block"><input type="checkbox" style="width:auto" value="${d.id}"> ${esc(d.name)} <span class="pill">${d.classification}${d.has_pii?' · PII':''}</span></label>`).join('')}
+async function submitReq(){const ds=[...document.querySelectorAll('#datasets input:checked')].map(i=>i.value);const r=await api('POST','/api/requests',{title:$('f_title').value,purpose:$('f_purpose').value,gpu:+$('f_gpu').value,hours:+$('f_hours').value,dataset_ids:ds});$('f_msg').textContent=r.s===201?'Terkirim ✔':'✘ '+(r.d?.error||r.s);refresh()}
+async function decide(id,kind,decision){const note=decision==='reject'?prompt('Alasan penolakan?')||'':'';const r=await api('POST',`/api/requests/${id}/${kind}`,{decision,note});if(r.s>=300)alert(r.d.error);refresh()}
+function actions(r){if(!me)return'';const a=[];if(['reviewer','admin'].includes(me.role)&&r.status==='SUBMITTED')a.push(['review']);if(['validator','admin'].includes(me.role)&&r.status==='UNDER_VALIDATION')a.push(['validate']);
+ return a.map(([k])=>`<button onclick="decide('${r.id}','${k}','approve')">${k==='review'?'Setujui review':'Setujui validasi'}</button> <button class="s" onclick="decide('${r.id}','${k}','reject')">Tolak</button>`).join(' ')}
+async function reserve(){const r=await api('POST','/api/gpu/reservations',{start:$('r_start').value,days:+$('r_days').value,gpu:+$('r_gpu').value});if(r.s>=300)alert(r.d.error);refresh()}
+async function cancelR(id){await api('DELETE','/api/gpu/reservations/'+id);refresh()}
+async function addJob(){const r=await api('POST','/api/gpu/jobs',{name:$('j_name').value,gpu:1});if(r.s>=300)alert(r.d.error);refresh()}
+async function claim(id){const r=await api('POST',`/api/tokens/${id}/claim`);alert(r.s===200?'Simpan token ini, tidak akan ditampilkan lagi:\n\n'+r.d.token:r.d.error);refresh()}
+async function refresh(){mark();
+ const h=await fetch('/api/health').then(r=>r.json()).catch(()=>({}));$('health').innerHTML=Object.entries(h).map(([k,v])=>`<span class="pill ${v==='up'?'up':'down'}">● ${k}</span>`).join('');
+ if(!localStorage.akp_token){return}
+ if(!me){const r=await api('GET','/api/me');if(r.s===200)me=r.d;mark()} if(!$('datasets').children.length)loadDatasets();
+ const [rq,al,rs,jb,tk,nt,ev,st]=await Promise.all(['/api/requests','/api/gpu/allocations','/api/gpu/reservations','/api/gpu/jobs','/api/tokens','/api/notifications','/api/events/messages?limit=14','/api/events/stats'].map(p=>api('GET',p).then(r=>r.d)));
+ const L=x=>Array.isArray(x)?x:[];
+ $('requests').innerHTML=L(rq).map(r=>`<div class="item"><b>${esc(r.title)}</b> <span class="st ${r.status}">${r.status}</span><div class="m">${esc(r.applicant_name)} · ${r.gpu} GPU · ${r.hours} jam · ${r.dataset_ids.length} dataset · GPU:${r.provisioning.gpu?'✔':'…'} Kredensial:${r.provisioning.credentials.length}/${r.dataset_ids.length}</div>${actions(r)}</div>`).join('')||'<span class="m">Belum ada.</span>';
+ $('alloc').innerHTML=L(al).map(a=>`<div class="item">Alokasi <b>${a.gpu} GPU</b> · terpakai ${a.hours_used}/${a.hours_quota} jam</div>`).join('')||'<span class="m">Belum ada alokasi (muncul otomatis setelah pengajuan APPROVED).</span>';
+ $('rsv').innerHTML=L(rs).map(r=>`<div class="item">${r.start} · ${r.days} hari · ${r.gpu} GPU · ${r.status} ${r.status==='ACTIVE'?`<button class="s" onclick="cancelR('${r.id}')">Batal</button>`:''}</div>`).join('');
+ $('jobs').innerHTML=L(jb).slice(0,5).map(j=>`<div class="item m">${esc(j.name)} · <span class="st ${j.status}">${j.status}</span></div>`).join('');
+ $('tokens').innerHTML=L(tk).map(t=>`<div class="item"><code>${esc(t.masked)}</code> <span class="pill">${esc(t.dataset_id)}</span> ${t.secret_available?`<button class="s" onclick="claim('${t.id}')">Ambil secret (sekali)</button>`:'<span class="m">sudah diambil</span>'}</div>`).join('')||'<span class="m">Belum ada kredensial.</span>';
+ $('notifs').innerHTML=L(nt).map(n=>`<div class="item"><b>${esc(n.title)}</b><div class="m">${esc(n.body)} · ${n.created.slice(11,19)}</div></div>`).join('')||'<span class="m">Kosong.</span>';
+ $('events').innerHTML=L(ev).map(e=>`<div class="item"><code>${e.topic}</code> <span class="m">dari ${e.source}</span><div>${e.deliveries.map(d=>`<span class="pill ${d.status==='done'?'up':d.status==='dead'?'down':''}">${d.service}: ${d.status}${d.attempts>1?' ×'+d.attempts:''}</span>`).join('')}</div></div>`).join('')||'<span class="m">Belum ada event.</span>';
+ if(st&&st.messages!=null)$('broker').textContent=`Broker: ${st.messages} event · ${st.subscriptions} langganan · terkirim ${st.delivered} · pending ${st.pending} · dead-letter ${st.dead}`}
+$('r_start').value=new Date(Date.now()+864e5).toISOString().slice(0,10);refresh();setInterval(refresh,2500);
+</script></body></html>
