@@ -15,28 +15,35 @@ Portal layanan infrastruktur AI, bagian dari Platform AI Pengelolaan Ekosistem K
 - **Deploy:** Railway
 
 ## Struktur folder
-| Folder | Isi |
-|---|---|
-| `web/` | Tampilan |
-| `gateway/` | Pintu masuk semua permintaan |
-| `services/` | Logika tiap layanan |
-| `shared/` | Kode bersama |
-| `database/` | Skrip database |
+```
+ai-ka-platform/
+├── web/                          # Tampilan (frontend)
+│   ├── index.html                # Halaman utama
+│   ├── data_sandbox.html         # AI Data Sandbox
+│   ├── portal_gpu_komdigi_responsive (2).html   # Portal GPU
+│   ├── GPU_Sharing___Survei_Kepuasan_Pengguna.html   # Survei kepuasan
+│   ├── form_survei_kesesuaian_data_owaps.html        # Form OWASP
+│   ├── console.html              # Pemantau aliran event
+│   ├── api-bridge.js             # Penghubung halaman ke API
+│   └── data-access-sync.js       # Penghubung Data Sandbox ke database
+├── gateway/index.js              # Pintu masuk semua permintaan
+├── services/                     # Backend, satu folder per layanan
+│   ├── identity/                 # Login dan pengguna
+│   ├── request/                  # Pengajuan, review, validasi
+│   ├── gpu/                      # Alokasi dan reservasi GPU
+│   ├── catalog/                  # Dataset dan hak akses
+│   ├── survey/                   # Survei dan assessment
+│   ├── notification/             # Notifikasi
+│   └── event-broker/             # Pengantar pesan antar layanan
+├── shared/lib.js                 # Kode yang dipakai bersama
+├── database/init.sql             # Membuat database dan user
+├── scripts/                      # Skrip setup dan menjalankan
+├── tests/                        # Pengujian
+├── start-all.js                  # Menjalankan semua layanan
+├── Dockerfile                    # Dipakai Railway saat build
+├── docker-compose.yml            # Menjalankan dengan Docker
+└── package.json                  # Daftar pustaka dan perintah
+```
 
-## Menjalankan di laptop
-1. Pastikan MySQL berjalan.
-2. `npm install`
-3. `npm run db:setup` (cukup sekali)
-4. `npm start`
-5. Buka http://localhost:8080
-
-## Deploy
-Push ke branch `main`, lalu Railway memperbarui otomatis. Cek kondisi layanan di `/api/health`.
-
-## Belum tersedia
-- Login dengan akun sendiri (saat ini otomatis memakai akun demo)
-- Penyimpanan isi berkas dan Audit Trail
-- Penyimpanan Project
-
-## Melihat data
-Buka MySQL Workbench, lalu lihat database `sandbox_*` di panel Schemas.
+## Akses mockup
+[https://app-production-71cbd741.up.railway.app](https://app-production-71cbd741.up.railway.app/)
