@@ -283,6 +283,7 @@ h2{font-size:18px;color:var(--navy);margin:0 0 14px}h3{font-size:15px;color:var(
 <div class="project-list-heading"><div><h2>Project Anda</h2><p id="projectCount" class="hint">0 project</p></div></div>
 <div id="projectEmptyState" class="empty-state"><div class="empty-icon">▧</div><h3>Belum ada project</h3><p>Buat project untuk mulai menggunakan layanan AI Infrastructure Sandbox dan AI Data Sandbox dalam satu workspace.</p><button type="button" class="btn primary" data-open-project-dialog>＋ Create Project</button></div>
 <div id="projectList" class="project-list" aria-label="Daftar project"></div>
+<p class="admin-page-note">Project pada prototipe ini hanya tersimpan selama halaman dibuka dan belum terhubung ke backend.</p>
 </section>
 <section class="content-view" id="projectWorkspaceView" hidden>
 <div class="breadcrumb"><button type="button" class="btn secondary" data-view="projects" style="padding:6px 10px;font-size:12px">← Semua Project</button></div>
@@ -759,6 +760,7 @@ print(classification_report(y_test, prediksi))</code></pre><div class="notebook-
 </form>
 </dialog>
 </main>
+<footer class="app-footer">AI Eng Sandbox · Portal Layanan Infrastruktur Kecerdasan Artifisial</footer>
 </div>
 </div>
 <script>
@@ -951,6 +953,16 @@ document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener
  showView(button.dataset.view);
 }));
 document.querySelector('#userNav [data-view="catalog"]').addEventListener('click',()=>setDataCatalogSection('catalog'));
+// Klik ulang tombol AI Data Sandbox untuk menutup submenunya
+let dataMenuWasOpen=false;
+dataCatalogSubmenuToggle.addEventListener('click',()=>{
+ dataMenuWasOpen=dataCatalogSubmenuToggle.getAttribute('aria-expanded')==='true';
+},true);
+dataCatalogSubmenuToggle.addEventListener('click',()=>{
+ if(!dataMenuWasOpen)return;
+ dataCatalogSubmenu.hidden=true;
+ dataCatalogSubmenuToggle.setAttribute('aria-expanded','false');
+});
 document.querySelectorAll('[data-catalog-section]').forEach(link=>link.addEventListener('click',()=>{
  showView('catalog');
  setDataCatalogSection(link.dataset.catalogSection);
