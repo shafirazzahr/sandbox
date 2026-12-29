@@ -1639,6 +1639,7 @@
       visibility: 'Semua',
       layer: 'Semua',
       format: 'Semua',
+      license: 'Semua',
       viewMode: 'grid',
       accessFilter: 'Semua',
       validationStatusFilter: 'Semua',
@@ -1855,6 +1856,13 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    // Pilihan dropdown Lisensi. Lisensi lama di luar daftar tetap dipertahankan saat dataset diubah.
+    function licenseOptions(current) {
+      const list = ['CC BY 4.0', 'CC0: Public Domain', 'MIT', 'Open Data', 'DbCL v1.0'];
+      if (current && !list.includes(current)) list.unshift(current);
+      return list.map((l) => `<option value="${esc(l)}" ${l === current ? 'selected' : ''}>${esc(l)}</option>`).join('');
     }
 
     function nowWib() {
@@ -2086,6 +2094,15 @@
           : `<button type="button" class="btn btn-outline" onclick="navigate('catalog')">Katalog Dataset</button>`;
     }
 
+    // Lisensi bawaan ditulis beragam, jadi dicocokkan dengan pola.
+    const LICENSE_FILTERS = {
+      'CC BY 4.0': /^CC[- ]BY[- ]4\.0/i,
+      'CC0: Public Domain': /^CC0/i,
+      'MIT': /\bMIT\b/i,
+      'Open Data': /open data|ODbL/i,
+      'DbCL v1.0': /DbCL/i
+    };
+
     function getFilteredDatasets() {
       const q = state.search.trim().toLowerCase();
       return DATASETS.filter((ds) => {
@@ -2098,7 +2115,8 @@
         const matchV = state.visibility === 'Semua' || vis === state.visibility;
         const matchL = state.layer === 'Semua' || ds.layer === state.layer;
         const matchF = state.format === 'Semua' || ds.format === state.format;
-        return matchQ && matchK && matchD && matchS && matchV && matchL && matchF;
+        const matchLic = state.license === 'Semua' || LICENSE_FILTERS[state.license].test(ds.license || '');
+        return matchQ && matchK && matchD && matchS && matchV && matchL && matchF && matchLic;
       });
     }
 
@@ -2134,7 +2152,7 @@
       };
 
       const domains = [...new Set([...DOMAIN_OPTIONS, ...visibleDatasets.map((d) => d.domain)])].filter((d) => visibleDatasets.some((v) => v.domain === d) || DOMAIN_OPTIONS.includes(d));
-      const hasFilter = state.search || state.kbli !== 'Semua' || state.domain !== 'Semua' || state.sensitivity !== 'Semua' || state.visibility !== 'Semua' || state.layer !== 'Semua' || state.format !== 'Semua';
+      const hasFilter = state.search || state.kbli !== 'Semua' || state.domain !== 'Semua' || state.sensitivity !== 'Semua' || state.visibility !== 'Semua' || state.layer !== 'Semua' || state.format !== 'Semua' || state.license !== 'Semua';
 
       return `
         <div class="page-header">
@@ -2217,6 +2235,10 @@
               <select class="select select-compact" aria-label="Filter format" onchange="state.format=this.value; renderMain()">
                 <option value="Semua">Semua Format</option>
                 ${['Parquet', 'JSONL', 'CSV', 'GeoJSON'].map((f) => `<option value="${f}" ${state.format === f ? 'selected' : ''}>${f}</option>`).join('')}
+              </select>
+              <select class="select select-compact" aria-label="Filter lisensi" onchange="state.license=this.value; renderMain()">
+                <option value="Semua">Semua Lisensi</option>
+                ${Object.keys(LICENSE_FILTERS).map((l) => `<option value="${l}" ${state.license === l ? 'selected' : ''}>${l}</option>`).join('')}
               </select>
               ${hasFilter ? `<button type="button" style="border:0;background:none;color:var(--accent);font-size:12px;font-weight:500;padding:4px 6px" onclick="resetCatalogFilters()">Atur Ulang</button>` : ''}
             </div>
@@ -2941,7 +2963,7 @@
             </div>
             <div class="form-field full">
               <label class="form-label" for="uEdLicense">Lisensi</label>
-              <input id="uEdLicense" class="input" value="CC-BY-4.0 Indonesia Open AI" />
+              <select id="uEdLicense" class="select">${licenseOptions()}</select>
             </div>
             <div class="form-field full">
               <label class="form-label">Upload Data Terbaru (Berkas atau Folder)</label>
@@ -4100,7 +4122,7 @@
       const recordCount = Number(document.getElementById('uEdRecords').value || 100000);
       const shortDescription = document.getElementById('uEdShortDesc').value.trim();
       const fullDescription = document.getElementById('uEdFullDesc').value.trim() || shortDescription;
-      const license = document.getElementById('uEdLicense').value.trim() || 'CC-BY-4.0 Indonesia Open AI';
+      const license = document.getElementById('uEdLicense').value.trim() || 'CC BY 4.0';
       const changelog = document.getElementById('uEdChangelog').value.trim();
       const upload = state.pendingUserDatasetUpload ? {
         ...state.pendingUserDatasetUpload,
@@ -4455,7 +4477,7 @@
                 </div>
                 <div class="form-field full">
                   <label class="form-label" for="edLicense">Lisensi</label>
-                  <input id="edLicense" class="input" value="${esc(ds ? ds.license : 'CC-BY-4.0 Indonesia Open AI')}" />
+                  <select id="edLicense" class="select">${licenseOptions(ds?.license)}</select>
                 </div>
                 <div class="form-field full">
                   <label class="form-label">Upload Data Terbaru (Berkas atau Folder)</label>
@@ -4506,7 +4528,7 @@
       const recordCount = Number(document.getElementById('edRecords').value || 100000);
       const shortDescription = document.getElementById('edShortDesc').value.trim();
       const fullDescription = document.getElementById('edFullDesc').value.trim() || shortDescription;
-      const license = document.getElementById('edLicense').value.trim() || 'CC-BY-4.0 Indonesia Open AI';
+      const license = document.getElementById('edLicense').value.trim() || 'CC BY 4.0';
       const changelog = document.getElementById('edChangelog').value.trim();
       const upload = state.pendingDatasetUpload ? {
         ...state.pendingDatasetUpload,
@@ -4755,6 +4777,7 @@
       state.visibility = 'Semua';
       state.layer = 'Semua';
       state.format = 'Semua';
+      state.license = 'Semua';
       renderMain();
     }
 
