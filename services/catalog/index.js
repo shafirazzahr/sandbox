@@ -19,6 +19,8 @@ const db = await openDb('catalog', [
     visibility VARCHAR(10), sensitivity VARCHAR(20), layer VARCHAR(10), format VARCHAR(10), version VARCHAR(20), size_label VARCHAR(30), record_count BIGINT,
     license VARCHAR(255), changelog TEXT, fulfilled_need_id VARCHAR(40) NULL, upload_json TEXT NULL, status VARCHAR(30) NOT NULL, submitted_at VARCHAR(40),
     validated_by VARCHAR(190) NULL, validated_at VARCHAR(40) NULL, validation_notes TEXT NULL, KEY ix_dsub_owner (owner_id), KEY ix_dsub_status (status))`,
+  // Skema kolom dan contoh baris yang dibaca dari berkas unggahan
+  `CREATE TABLE IF NOT EXISTS dataset_previews(dataset_id VARCHAR(64) PRIMARY KEY, preview_json MEDIUMTEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS private_datasets(dataset_id VARCHAR(64) PRIMARY KEY, owner_id VARCHAR(64) NOT NULL)`,
   // Riwayat versi dataset (Manajemen Data: ubah/perbarui menambah satu entri versi)
   `CREATE TABLE IF NOT EXISTS dataset_versions(seq BIGINT AUTO_INCREMENT PRIMARY KEY, dataset_id VARCHAR(64) NOT NULL, version VARCHAR(20), vdate VARCHAR(10), author VARCHAR(190),
@@ -103,11 +105,23 @@ function parseDataset(b) {
     size: label(b.size_label, /^[0-9.,]{1,12}\s?[A-Za-z]{1,3}$/, '250 MB', 'Ukuran'), records: int(b.record_count, 0, 1e12, 100000), license: clean(b.license, 255) || 'CC-BY-4.0 Indonesia Open AI',
     changelog: clean(b.changelog, 2000), upload: cleanUpload(b.upload) };
 }
+function cleanPreview(p) {
+  if (!p || !Array.isArray(p.schema) || !Array.isArray(p.samples)) return null;
+  const schema = p.schema.slice(0, 60).map((c) => ({ name: clean(c && c.name, 120), type: clean(c && c.type, 30), nullable: !!(c && c.nullable), desc: clean(c && c.desc, 300), rule: clean(c && c.rule, 120), pii: null }))
+    .filter((c) => c.name && c.name !== '__proto__');
+  const samples = p.samples.slice(0, 10).map((r) => Object.fromEntries(schema.map((c) => [c.name, clean(r && r[c.name], 200)])));
+  return schema.length ? { fileName: clean(p.fileName, 255), schema, samples } : null;
+}
+async function savePreview(t, id, raw) {
+  const p = cleanPreview(raw);
+  if (p) await t.run('REPLACE INTO dataset_previews(dataset_id,preview_json) VALUES(?,?)', [id, JSON.stringify(p)]);
+}
 const verView = (v) => ({ version: v.version, date: v.vdate, author: v.author, authorRole: v.author_role, changes: v.changes, upload: v.upload_json ? JSON.parse(v.upload_json) : null });
 async function dsViews(rows, me, q = db) {
   if (!rows.length) return [];
   const vs = await q.all(`SELECT * FROM dataset_versions WHERE dataset_id IN (${rows.map(() => '?').join(',')}) ORDER BY seq DESC`, rows.map((r) => r.id));
-  return rows.map((r) => { const list = vs.filter((v) => v.dataset_id === r.id).map(verView); return { ...dsView(r, me), versions: list, updatedAt: list[0]?.date || String(r.submitted_at).slice(0, 10) }; });
+  const ps = await q.all(`SELECT * FROM dataset_previews WHERE dataset_id IN (${rows.map(() => '?').join(',')})`, rows.map((r) => r.id));
+  return rows.map((r) => { const list = vs.filter((v) => v.dataset_id === r.id).map(verView), p = ps.find((x) => x.dataset_id === r.id); return { ...dsView(r, me), preview: p ? JSON.parse(p.preview_json) : null, versions: list, updatedAt: list[0]?.date || String(r.submitted_at).slice(0, 10) }; });
 }
 const initialChange = (rec) => rec.changelog || (rec.upload ? `Pengajuan awal bersama ${rec.upload.label} (${rec.upload.totalSizeLabel}).` : 'Pengajuan awal dataset.');
 // Pengguna atau Admin mengajukan dataset baru; status awal selalu 'Menunggu Validasi'. ID ditetapkan server.
@@ -122,6 +136,7 @@ svc.post('/catalog/dataset-submissions', async (ctx) => {
         needId || null, rec.upload ? JSON.stringify(rec.upload) : null, 'Menunggu Validasi', now()]);
     const id = `DS-KOM-${String(SEED_MAX + ins.insertId).padStart(3, '0')}`;
     await t.run('UPDATE dataset_submissions SET id=? WHERE seq=?', [id, ins.insertId]);
+    await savePreview(t, id, b.preview);
     await t.run('INSERT INTO dataset_versions(dataset_id,version,vdate,author,author_role,changes,upload_json) VALUES(?,?,?,?,?,?,?)',
       [id, rec.version, now().slice(0, 10), u.name, u.role, initialChange(rec), rec.upload ? JSON.stringify(rec.upload) : null]);
     if (needId) { // admin memenuhi kebutuhan data: usulan otomatis ditautkan dan masuk tahap kurasi
@@ -188,6 +203,7 @@ svc.post('/catalog/dataset-submissions/:id/update', async (ctx) => {
     const versionChanged = r.version !== rec.version || !!rec.changelog || !!rec.upload || r.visibility !== rec.vis;
     await t.run('UPDATE dataset_submissions SET title=?,short_desc=?,full_desc=?,domain=?,kbli=?,visibility=?,sensitivity=?,layer=?,format=?,version=?,size_label=?,record_count=?,license=?,upload_json=COALESCE(?,upload_json) WHERE id=?',
       [rec.title, rec.shortDesc, rec.fullDesc, rec.domain, rec.kbli, rec.vis, rec.sens, rec.layer, rec.format, rec.version, rec.size, rec.records, rec.license, rec.upload ? JSON.stringify(rec.upload) : null, r.id]);
+    await savePreview(t, r.id, ctx.body.preview);
     if (versionChanged) await t.run('INSERT INTO dataset_versions(dataset_id,version,vdate,author,author_role,changes,upload_json) VALUES(?,?,?,?,?,?,?)',
       [r.id, rec.version, now().slice(0, 10), u.name, 'admin', rec.changelog || (rec.upload ? `Unggah paket data terbaru (${rec.upload.label}, ${rec.upload.fileCount} berkas · ${rec.upload.totalSizeLabel}).` : 'Pembaruan metadata & atribut dataset oleh Pemilik Data.'), rec.upload ? JSON.stringify(rec.upload) : null]);
     if (r.status === 'Disetujui') { // katalog ikut diperbarui; visibilitas Private disinkronkan
@@ -209,6 +225,7 @@ svc.delete('/catalog/dataset-submissions/:id', async (ctx) => {
     await t.run("UPDATE access_requests SET status='Ditolak',reviewed_at=?,reviewed_by='Sistem',review_notes='Dataset dihapus dari katalog oleh Admin.' WHERE dataset_id=? AND status='Menunggu Verifikasi'", [now(), r.id]);
     await t.run("UPDATE data_needs SET linked_dataset_id=NULL,status=IF(provider_id IS NULL,'','Dalam Kurasi') WHERE linked_dataset_id=?", [r.id]);
     await t.run('DELETE FROM dataset_submissions WHERE id=?', [r.id]);
+    await t.run('DELETE FROM dataset_previews WHERE dataset_id=?', [r.id]);
     await emit(t, 'dataset.deleted', { datasetId: r.id, title: r.title, ownerId: r.owner_id, actorId: u.id }, ctx.cid);
   });
   return { deleted: ctx.params.id };
