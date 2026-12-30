@@ -49,7 +49,9 @@
       originalSource: isAdmin ? (need ? `Pemenuhan Kebutuhan Data (${need}) oleh Admin` : 'Tambah Data Admin AI Data Sandbox') : 'Kontribusi Pengguna AI Data Sandbox',
       version: x.version, updatedAt: iso, updateFrequency: 'Berkala', recordCount: x.recordCount, sizeLabel: x.sizeLabel, latestUpload: up ? { ...up } : null, encoding: 'UTF-8', license: x.license,
       allowedAiTasks: ['Eksperimen & Pemodelan AI'], usageTerms: ['Mengikuti lisensi dan ketentuan tata kelola AI Data Sandbox.'], prohibitedUses: ['Penggunaan di luar ruang lingkup yang disetujui.'],
-      schema: [{ name: 'id', type: 'string', nullable: false, desc: 'Pengidentifikasi unik baris data.', rule: 'Not null', pii: false }], samples: [{ id: `${x.id}-001`, keterangan: 'Sampel simulasi awal' }],
+      fileName: x.preview ? x.preview.fileName : '',
+      schema: x.preview ? x.preview.schema : [{ name: 'id', type: 'string', nullable: false, desc: 'Pengidentifikasi unik baris data.', rule: 'Not null', pii: false }],
+      samples: x.preview ? x.preview.samples : [{ id: `${x.id}-001`, keterangan: 'Sampel simulasi awal' }],
       quality: { overallScore: 95.0, auditedAt: ts, auditor: actor, method: 'Validasi Skema & Sterilitas PII Dasar', params: [{ name: 'Kelengkapan Metadata', score: 95.0, min: 90, status: 'Lulus', evidence: 'Terverifikasi saat pengajuan' }] },
       provenance: [{ stage: `Kurasi AI (${x.layer})`, title: `${isAdmin ? 'Pengajuan Dataset Admin (' : 'Pengajuan Dataset Pengguna ('}${x.visibility})`,
         detail: (x.changelog || (up ? `Pengajuan awal bersama ${up.label} (${up.fileCount} berkas · ${up.totalSizeLabel}).` : (need ? `Pemenuhan kebutuhan data ${need}.` : 'Pengajuan awal dataset.'))) + ' Menunggu persetujuan Admin Validator.', ts, actor, ref: x.id }],
@@ -138,7 +140,8 @@
   }
   async function submitDataset(e, body, c) {
     const btn = e.submitter; if (btn) btn.disabled = true; // cegah klik ganda
-    const r = await AKP.call('POST', DS_API, body);
+    const preview = c.upload ? await c.upload.previewPromise : null; // tunggu berkas selesai dibaca
+    const r = await AKP.call('POST', DS_API, { ...body, preview });
     if (btn) btn.disabled = false;
     if (r.status === 0) { AKP.toast('Backend tidak terhubung: dataset hanya disimpan di halaman ini.', true); return c.fallback(); }
     if (r.status !== 201) { AKP.toast(`Pengajuan ditolak (${r.status}): ${(r.data && r.data.error) || 'terjadi kesalahan'}`, true); return; }
@@ -171,7 +174,7 @@
         e.preventDefault();
         const upload = state.pendingDatasetUpload ? { ...state.pendingDatasetUpload, uploadedAt: nowWib().slice(0, 16) + ' WIB', uploadedBy: PERSONA.admin } : null;
         const btn = e.submitter; if (btn) btn.disabled = true;
-        const r = await AKP.call('POST', `${DS_API}/${encodeURIComponent(datasetId)}/update`, { ...readForm('ed'), upload });
+        const r = await AKP.call('POST', `${DS_API}/${encodeURIComponent(datasetId)}/update`, { ...readForm('ed'), upload, preview: upload ? await upload.previewPromise : null });
         if (btn) btn.disabled = false;
         if (r.status === 0) AKP.toast('Backend tidak terhubung: perubahan hanya berlaku di halaman ini.', true);
         else if (r.status !== 200) { AKP.toast(`Perubahan ditolak (${r.status}): ${(r.data && r.data.error) || 'terjadi kesalahan'}`, true); await hydrate(); return; }
