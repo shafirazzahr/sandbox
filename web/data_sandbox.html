@@ -2461,7 +2461,7 @@
                     <td>${c.nullable ? 'Ya' : 'Not Null'}</td>
                     <td>${esc(c.desc)}</td>
                     <td class="mono" style="font-size:12px">${esc(c.rule)}</td>
-                    <td>${c.pii ? '<span class="state-restricted">Teranonimisasi</span>' : '<span style="color:var(--text-muted)">Non-PII</span>'}</td>
+                    <td>${c.pii === null ? '<span style="color:var(--text-muted)">Belum diperiksa</span>' : c.pii ? '<span class="state-restricted">Teranonimisasi</span>' : '<span style="color:var(--text-muted)">Non-PII</span>'}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -2474,7 +2474,7 @@
           <div class="surface" style="overflow:hidden">
             <div style="padding:18px 20px;border-bottom:1px solid var(--border-hairline);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
               <div>
-                <h2 class="section-title" style="margin:0">Pratinjau Sampel Data (${ds.samples.length} Baris Simulasi)</h2>
+                <h2 class="section-title" style="margin:0">Pratinjau Sampel Data (${ds.samples.length} Baris ${ds.fileName ? 'dari ' + esc(ds.fileName) : 'Simulasi'})</h2>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Hanya untuk verifikasi struktur sebelum permohonan API.</div>
               </div>
               <div class="layer-tabs">
@@ -4785,5 +4785,6 @@
   </script>
   <script src="api-bridge.js"></script>
   <script src="data-access-sync.js"></script>
+  <script src="file-preview.js"></script>
 </body>
 </html>
